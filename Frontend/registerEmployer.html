@@ -142,6 +142,22 @@ body {
     flex-direction: column;
 }
 
+.api-error-banner {
+    display: none;
+    margin-bottom: 14px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    color: var(--error-red);
+    font-size: 13.5px;
+    font-weight: 500;
+}
+
+.api-error-banner.visible {
+    display: block;
+}
+
 .input-stack {
     display: flex;
     flex-direction: column;
@@ -334,6 +350,7 @@ body {
     width: 100%;
     height: 42px;
     border-radius: 8px;
+    font-family: inherit;
     font-size: 15.5px;
     font-weight: 500;
     cursor: pointer;
@@ -351,14 +368,19 @@ body {
     box-shadow: 0 6px 18px rgba(38, 31, 196, 0.26);
 }
 
-.btn-primary:hover {
+.btn-primary:hover:not(:disabled) {
     filter: brightness(1.08);
     transform: translateY(-1px);
     box-shadow: 0 10px 22px rgba(38, 31, 196, 0.34);
 }
 
-.btn-primary:active {
+.btn-primary:active:not(:disabled) {
     transform: translateY(0);
+}
+
+.btn-primary:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
 }
 
 .btn-secondary {
@@ -412,7 +434,7 @@ body {
 
     <!-- TOP-RIGHT ROLE SWITCH LINK -->
     <div class="switch-role-bar">
-        <a href="registerEmployee.html" class="switch-role-link">
+        <a href="Employee_Sign_in\register-employee.html" class="switch-role-link">
             Register as an employee?
         </a>
     </div>
@@ -422,7 +444,6 @@ body {
 
         <header class="card-header">
             <h1 class="card-title">Register as an employer</h1>
-            <!-- Placeholder image for EquiWork logo -->
             <img
                 src="assets/EquiWork-Logo.png"
                 alt="EquiWork Logo"
@@ -431,6 +452,8 @@ body {
         </header>
 
         <form class="register-form" id="employerRegisterForm" novalidate>
+
+            <div class="api-error-banner" id="apiErrorBanner" role="alert"></div>
 
             <div class="input-stack">
                 <div class="input-group">
@@ -505,9 +528,9 @@ body {
             </div>
 
             <div class="button-group">
-                <a href="Employer_Page\employer.html" class="btn btn-primary">
+                <button type="submit" class="btn btn-primary" id="registerBtn">
                     Register new account
-                </a>
+                </button>
                 <a href="signIn.html" class="btn btn-secondary">
                     Back to Sign In
                 </a>
@@ -520,6 +543,13 @@ body {
 </div>
 
 <script>
+const API_CONFIG = {
+    BASE_URL: window.EQUIWORK_API_BASE || "http://localhost:8080/api/auth",
+    REGISTER_EMPLOYER_ENDPOINT: "/register/employer"
+};
+
+const ONBOARDING_STORAGE_KEY = "equiwork_employer_onboarding";
+
 const form = document.getElementById("employerRegisterForm");
 const emailInput = document.getElementById("emailInput");
 const passwordInput = document.getElementById("passwordInput");
@@ -527,8 +557,26 @@ const passwordHint = document.getElementById("passwordHint");
 const termsCheckbox = document.getElementById("termsCheckbox");
 const marketingCheckbox = document.getElementById("marketingCheckbox");
 const toggleBtn = document.getElementById("togglePassword");
+const registerBtn = document.getElementById("registerBtn");
+const apiErrorBanner = document.getElementById("apiErrorBanner");
 
 let hasAttemptedSubmit = false;
+
+// Restore marketing preference if passed from Step 1 (registerAccount.html)
+const priorOnboarding = JSON.parse(sessionStorage.getItem(ONBOARDING_STORAGE_KEY) || "{}");
+if (typeof priorOnboarding.marketingOptIn === "boolean") {
+    marketingCheckbox.checked = priorOnboarding.marketingOptIn;
+}
+
+function showBannerError(message) {
+    apiErrorBanner.textContent = message;
+    apiErrorBanner.classList.add("visible");
+}
+
+function clearBannerError() {
+    apiErrorBanner.textContent = "";
+    apiErrorBanner.classList.remove("visible");
+}
 
 // Password visibility toggle
 toggleBtn.addEventListener("click", () => {
@@ -537,8 +585,14 @@ toggleBtn.addEventListener("click", () => {
     toggleBtn.setAttribute("aria-label", isPassword ? "Hide password" : "Show password");
 });
 
+emailInput.addEventListener("input", () => {
+    emailInput.classList.remove("input-error");
+    clearBannerError();
+});
+
 // Clear or update error state once user has tried submitting
 passwordInput.addEventListener("input", () => {
+    clearBannerError();
     if (passwordInput.value.length >= 8) {
         passwordInput.classList.remove("input-error");
         passwordHint.classList.remove("visible");
@@ -548,19 +602,23 @@ passwordInput.addEventListener("input", () => {
     }
 });
 
-// Submit validation
-form.addEventListener("submit", function(e) {
+// Submit validation & backend API call
+form.addEventListener("submit", async function(e) {
     e.preventDefault();
     hasAttemptedSubmit = true;
+    clearBannerError();
 
-    if (!emailInput.value.trim() || !emailInput.checkValidity()) {
+    const email = emailInput.value.trim();
+    const password = passwordInput.value;
+
+    if (!email || !emailInput.checkValidity()) {
         emailInput.classList.add("input-error");
         emailInput.focus();
         return;
     }
     emailInput.classList.remove("input-error");
 
-    if (passwordInput.value.length < 8) {
+    if (password.length < 8) {
         passwordInput.classList.add("input-error");
         passwordHint.classList.add("visible");
         passwordInput.focus();
@@ -568,14 +626,68 @@ form.addEventListener("submit", function(e) {
     }
 
     if (!termsCheckbox.checked) {
-        alert("Please agree to the Collection Notice and Privacy Policy to register.");
+        showBannerError("Please agree to the Collection Notice and Privacy Policy to register.");
+        termsCheckbox.focus();
         return;
     }
 
-    console.log("Employer registration submitted", {
-        email: emailInput.value.trim(),
-        marketingOptIn: marketingCheckbox.checked
-    });
+    const payload = {
+        email,
+        password,
+        role: "EMPLOYER",
+        termsAccepted: true,
+        marketingOptIn: Boolean(marketingCheckbox.checked),
+        consentTimestamp: priorOnboarding.consentTimestamp || new Date().toISOString()
+    };
+
+    registerBtn.disabled = true;
+    registerBtn.textContent = "Creating credentials...";
+
+    try {
+        const response = await fetch(`${API_CONFIG.BASE_URL}${API_CONFIG.REGISTER_EMPLOYER_ENDPOINT}`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            },
+            body: JSON.stringify(payload)
+        });
+
+        let data = {};
+        const contentType = response.headers.get("content-type") || "";
+        if (contentType.includes("application/json")) {
+            data = await response.json();
+        } else {
+            const text = await response.text();
+            if (text) data = { message: text };
+        }
+
+        if (!response.ok) {
+            showBannerError(data.message || `Registration failed (${response.status}). Please check your details.`);
+            registerBtn.disabled = false;
+            registerBtn.textContent = "Register new account";
+            return;
+        }
+
+        if (data.token) {
+            localStorage.setItem("equiwork_jwt", data.token);
+        }
+
+        sessionStorage.setItem(ONBOARDING_STORAGE_KEY, JSON.stringify({
+            ...priorOnboarding,
+            userId: data.userId ?? null,
+            email: data.email || email,
+            role: data.role || "EMPLOYER",
+            token: data.token || null
+        }));
+
+        window.location.href = `companySetup.html?email=${encodeURIComponent(data.email || email)}`;
+    } catch (err) {
+        console.error("Employer registration error:", err);
+        showBannerError("Could not reach the server at " + API_CONFIG.BASE_URL + ". Is the backend running?");
+        registerBtn.disabled = false;
+        registerBtn.textContent = "Register new account";
+    }
 });
 </script>
 

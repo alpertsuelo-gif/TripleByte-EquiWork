@@ -938,7 +938,7 @@
       }
     });
 
-    workForm.addEventListener("submit", (e) => {
+    workForm.addEventListener("submit", async (e) => {
       e.preventDefault();
 
       if (!uploadedFile && workRoles.length === 0) {
@@ -953,7 +953,59 @@
         localStorage.setItem("equiwork_resume_uploaded", uploadedFile.name);
       }
 
-      window.location.href = "employer_2.html";
+      // Gather everything collected across all 5 steps
+      const payload = {
+        email: sessionStorage.getItem("equiwork_employee_email"),
+        password: sessionStorage.getItem("equiwork_employee_password"),
+        termsAccepted: sessionStorage.getItem("equiwork_employee_terms_accepted") === "true",
+        marketingOptIn: sessionStorage.getItem("equiwork_employee_marketing_optin") === "true",
+        consentTimestamp: sessionStorage.getItem("equiwork_employee_consent_timestamp"),
+        preferredRoles: JSON.parse(localStorage.getItem("equiwork_user_roles") || "[]"),
+        preferredLocations: JSON.parse(localStorage.getItem("equiwork_user_locations") || "[]"),
+        expectedSalary: localStorage.getItem("equiwork_expected_salary") || "",
+        salaryPeriod: localStorage.getItem("equiwork_salary_period") || "",
+        firstName: localStorage.getItem("equiwork_first_name") || "",
+        lastName: localStorage.getItem("equiwork_last_name") || "",
+        profileLocation: localStorage.getItem("equiwork_profile_location") || "",
+        profileVisibility: localStorage.getItem("equiwork_profile_visibility") || "",
+        workRoles: workRoles,
+        resumeFileName: uploadedFile ? uploadedFile.name : null
+      };
+
+      try {
+        const response = await fetch("http://localhost:8080/api/auth/register/employee", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        if (response.ok) {
+          // Clean up all temporary storage now that the account is created
+          sessionStorage.removeItem("equiwork_employee_email");
+          sessionStorage.removeItem("equiwork_employee_password");
+          sessionStorage.removeItem("equiwork_employee_terms_accepted");
+          sessionStorage.removeItem("equiwork_employee_marketing_optin");
+          sessionStorage.removeItem("equiwork_employee_consent_timestamp");
+          localStorage.removeItem("equiwork_user_roles");
+          localStorage.removeItem("equiwork_user_locations");
+          localStorage.removeItem("equiwork_expected_salary");
+          localStorage.removeItem("equiwork_salary_period");
+          localStorage.removeItem("equiwork_first_name");
+          localStorage.removeItem("equiwork_last_name");
+          localStorage.removeItem("equiwork_profile_location");
+          localStorage.removeItem("equiwork_profile_visibility");
+          localStorage.removeItem("equiwork_work_roles");
+          localStorage.removeItem("equiwork_resume_uploaded");
+
+          window.location.href = "../employeeJobs.html";
+        } else {
+          const errorData = await response.json().catch(() => null);
+          alert("Registration failed: " + (errorData?.message || "Please check your details and try again."));
+        }
+      } catch (err) {
+        alert("Could not reach the server. Is it running?");
+        console.error(err);
+      }
     });
   </script>
 </body>

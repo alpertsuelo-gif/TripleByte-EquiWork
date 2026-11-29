@@ -430,7 +430,7 @@ toggleBtn.addEventListener("click", () => {
     toggleBtn.setAttribute("aria-label", isPassword ? "Hide password" : "Show password");
 });
 
-// Form handler — now actually calls the backend
+// Form handler — calls the backend and redirects based on account role
 document.getElementById("loginForm").addEventListener("submit", async function(e) {
     e.preventDefault();
 
@@ -444,13 +444,18 @@ document.getElementById("loginForm").addEventListener("submit", async function(e
             body: JSON.stringify({ email, password })
         });
 
-        const message = await response.text();
-
         if (response.ok) {
-            alert("Login successful!");
-            // TODO: redirect to dashboard page here, e.g.:
-            // window.location.href = "dashboard.html";
+            const data = await response.json(); // { message, email, role }
+
+            if (data.role === "EMPLOYER") {
+                window.location.href = "employerLandingPage/employer.html";
+            } else if (data.role === "EMPLOYEE") {
+                window.location.href = "employeeJobs.html";
+            } else {
+                alert("Logged in, but unknown role: " + data.role);
+            }
         } else {
+            const message = await response.text();
             alert("Login failed: " + message);
         }
     } catch (err) {

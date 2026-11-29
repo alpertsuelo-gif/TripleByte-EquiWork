@@ -417,7 +417,7 @@
     <div class="card-wrapper">
       <!-- TOP-RIGHT ROLE SWITCH LINK -->
       <div class="switch-role-bar">
-        <a href="register-employee.html" class="switch-role-link">
+        <a href="../registerEmployer.html" class="switch-role-link">
           Register as an employer?
         </a>
       </div>
@@ -501,8 +501,8 @@
               </span>
               <span class="consent-text">
                 By registering, I agree to the
-                <a href="collection-notice.html">Collection Notice</a> and
-                <a href="privacy.html">Privacy Policy</a> of EquiWork. I agree
+                <a href="../collection-notice.html">Collection Notice</a> and
+                <a href="../privacy.html">Privacy Policy</a> of EquiWork. I agree
                 to receive messages about job opportunities, job postings, and
                 platform updates that support my job search. I can unsubscribe
                 at any time.
@@ -601,10 +601,21 @@
           return;
         }
 
-        console.log("Employer registration submitted", {
-          email: emailInput.value.trim(),
-          marketingOptIn: marketingCheckbox.checked,
-        });
+        // Persist account credentials + consent so the final step can
+        // submit everything to the backend at once
+        sessionStorage.setItem("equiwork_employee_email", emailInput.value.trim());
+        sessionStorage.setItem("equiwork_employee_password", passwordInput.value);
+        sessionStorage.setItem("equiwork_employee_terms_accepted", "true");
+        sessionStorage.setItem(
+          "equiwork_employee_marketing_optin",
+          String(marketingCheckbox.checked),
+        );
+        sessionStorage.setItem(
+          "equiwork_employee_consent_timestamp",
+          new Date().toISOString(),
+        );
+
+        window.location.href = "register-employee_1.html";
       });
     </script>
   </body>
