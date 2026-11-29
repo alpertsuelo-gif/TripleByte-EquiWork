@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EquiWork | Account &amp; Job Settings</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+    <style>
+        :root {
+            --brand: #F4B323;
+            --brand-dark: #D99500;
+            --brand-amber: #F59E0B;
+            --brand-soft: #FFF1C2;
+            --surface: #FFFDF7;
+            --white: #ffffff;
+            --ink: #292313;
+            --ink-soft: rgba(41, 35, 19, 0.76);
+            --muted: #817968;
+            --line: #EEE4CC;
+            --green: #10B981;
+            --danger: #dc2626;
+            --glass-bg: rgba(255, 253, 247, 0.86);
+            --glass-border: rgba(255, 255, 255, 0.96);
+            --radius-sm: 10px;
+            --radius-md: 14px;
+            --radius-lg: 18px;
+            --shadow-sm: 0 2px 10px rgba(90, 65, 10, 0.07);
+            --shadow-md: 0 12px 30px rgba(90, 65, 10, 0.14);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            font-family: "Poppins", "Segoe UI", sans-serif;
+            background: transparent;
+            color: var(--ink);
+            overflow-x: hidden;
+        }
+
+        button,
+        input,
+        select {
+            font: inherit;
+        }
+
+        .background-frame {
+            position: fixed;
+            top: -24px;
+            left: -24px;
+            width: calc(100% + 48px);
+            height: calc(100% + 48px);
+            border: none;
+            z-index: -1;
+            filter: blur(10px);
+            pointer-events: none;
+        }
+
+        .app-shell {
+            max-width: 1360px;
+            margin: 22px auto;
+            padding: 0 20px 44px;
+        }
+
+        /* TOP NAVBAR */
+        .top-glass-header {
+            background: var(--glass-bg);
+            backdrop-filter: blur(28px) saturate(160%);
+            -webkit-backdrop-filter: blur(28px) saturate(160%);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-md);
+            margin-bottom: 24px;
+        }
+
+        .navbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 24px;
+        }
+
+        .brand-area {
+            display: flex;
+            align-items: center;
+            text-decoration: none;
+        }
+
+        .brand-logo {
+            height: 48px;
+            width: auto;
+            object-fit: contain;
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--muted);
+            text-decoration: none;
+            padding: 8px 4px;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s ease;
+        }
+
+        .nav-link:hover {
+            color: var(--ink);
+            font-weight: 600;
+        }
+
+        .nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .lang-pill {
+            padding: 5px 12px;
+            border-radius: 999px;
+            background: var(--white);
+            border: 1px solid var(--line);
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--ink);
+        }
+
+        .icon-link {
+            background: var(--white);
+            border: 1px solid var(--line);
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+
+        .icon-link:hover,
+        .icon-link.active {
+            background: var(--brand-soft);
+            border-color: var(--brand);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .icon-link.danger:hover {
+            border-color: var(--danger);
+            background: #fef2f2;
+        }
+
+        .nav-icon-img {
+            width: 18px;
+            height: 18px;
+            object-fit: contain;
+        }
+
+        /* HEADER ROW */
+        .page-header-row {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-bottom: 20px;
+            padding: 0 4px;
+        }
+
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--ink);
+            text-decoration: none;
+            margin-bottom: 4px;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+        }
+
+        .back-link:hover {
+            color: var(--brand-dark);
+        }
+
+        .page-title {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--ink);
+            text-shadow: 0 0 12px rgba(255, 255, 255, 0.72);
+        }
+
+        .btn-primary {
+            height: 40px;
+            padding: 0 18px;
+            border-radius: 999px;
+            border: none;
+            background: linear-gradient(135deg, #FBBF24, #F59E0B);
+            color: var(--ink);
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 6px 16px rgba(245, 158, 11, 0.28);
+        }
+
+        /* SETTINGS LAYOUT */
+        .settings-grid {
+            display: grid;
+            grid-template-columns: 260px minmax(0, 1fr);
+            gap: 22px;
+            align-items: start;
+        }
+
+        .card-panel {
+            background: rgba(255, 255, 255, 0.96);
+            border: 1px solid #F0EBDD;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-md);
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+
+        .settings-menu {
+            padding: 12px;
+        }
+
+        .menu-item {
+            width: 100%;
+            text-align: left;
+            padding: 11px 14px;
+            border-radius: var(--radius-md);
+            border: none;
+            background: transparent;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--muted);
+            cursor: pointer;
+            margin-bottom: 4px;
+            transition: all 0.18s ease;
+        }
+
+        .menu-item:hover,
+        .menu-item.active {
+            background: var(--brand-soft);
+            color: #795600;
+        }
+
+        .section-title {
+            font-size: 15.5px;
+            font-weight: 700;
+            color: var(--ink);
+            margin-bottom: 16px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .setting-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 14px 0;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .setting-row:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .setting-label {
+            font-size: 13.5px;
+            font-weight: 600;
+            color: var(--ink);
+        }
+
+        .setting-desc {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+
+        .field-select,
+        .field-input {
+            height: 38px;
+            padding: 0 12px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--line);
+            background: var(--surface);
+            font-size: 12.5px;
+            color: var(--ink);
+            outline: none;
+        }
+
+        /* UNIFIED DROPDOWN SYSTEM (.dd) */
+        .dd {
+            position: relative;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+
+        .dd__btn {
+            height: 38px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 0 14px;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            background: var(--white);
+            color: var(--ink);
+            font-size: 0.78rem;
+            font-weight: 500;
+            white-space: nowrap;
+            cursor: pointer;
+            box-shadow: 0 1px 4px rgba(90, 65, 10, 0.04);
+            transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .dd__btn:hover,
+        .dd.is-open .dd__btn {
+            border-color: var(--brand-dark);
+            box-shadow: 0 3px 10px rgba(90, 65, 10, 0.08);
+        }
+
+        .dd.has-value .dd__btn {
+            background: var(--brand);
+            border-color: var(--brand);
+            color: var(--ink);
+            font-weight: 600;
+        }
+
+        .dd__label {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            text-align: left;
+        }
+
+        .dd__chev {
+            width: 14px;
+            height: 14px;
+            flex: none;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2.2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            transition: transform 0.2s ease;
+        }
+
+        .dd.is-open .dd__chev {
+            transform: rotate(180deg);
+        }
+
+        .dd__menu {
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 0;
+            min-width: 215px;
+            max-width: calc(100vw - 32px);
+            margin: 0;
+            padding: 6px;
+            list-style: none;
+            background: var(--white);
+            border: 1px solid var(--line);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-md);
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transform: translateY(-6px);
+            transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
+            z-index: 75;
+        }
+
+        .dd__menu--right {
+            left: auto;
+            right: 0;
+        }
+
+        .dd.is-open .dd__menu {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+            transform: translateY(0);
+        }
+
+        .dd__menu li {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 9px 12px;
+            border-radius: 9px;
+            color: var(--ink);
+            font-size: 0.78rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+
+        .dd__menu li+li {
+            margin-top: 2px;
+        }
+
+        .dd__menu li:hover {
+            background: var(--brand-soft);
+        }
+
+        .dd__menu li.is-selected {
+            background: var(--brand-soft);
+            color: #795600;
+            font-weight: 600;
+        }
+
+        .dd__menu li.is-selected::after {
+            content: "";
+            flex: none;
+            width: 12px;
+            height: 12px;
+            background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D99500' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+        }
+
+        .dd--block {
+            display: block;
+            width: 100%;
+        }
+
+        .dd--block .dd__btn {
+            width: 100%;
+        }
+
+        .dd--block .dd__menu {
+            left: 0;
+            right: 0;
+            min-width: 0;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 42px;
+            height: 24px;
+            flex-shrink: 0;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            inset: 0;
+            background-color: #DCD3BE;
+            border-radius: 999px;
+            transition: 0.25s;
+        }
+
+        .slider::before {
+            content: "";
+            position: absolute;
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: var(--white);
+            border-radius: 50%;
+            transition: 0.25s;
+        }
+
+        .switch input:checked+.slider {
+            background-color: var(--green);
+        }
+
+        .switch input:checked+.slider::before {
+            transform: translateX(18px);
+        }
+
+        .btn-danger-outline {
+            height: 38px;
+            padding: 0 16px;
+            border-radius: var(--radius-sm);
+            border: 1px solid #fecaca;
+            background: #fef2f2;
+            color: var(--danger);
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .toast-container {
+            position: fixed;
+            bottom: 24px;
+            left: 24px;
+            z-index: 200;
+        }
+
+        .glass-toast {
+            background: var(--ink);
+            color: var(--white);
+            border: 1px solid var(--brand);
+            padding: 12px 18px;
+            border-radius: var(--radius-md);
+            font-size: 13px;
+            font-weight: 500;
+            box-shadow: var(--shadow-md);
+        }
+
+        @media (max-width: 860px) {
+            .settings-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <iframe src="background-template.html" class="background-frame" title="EquiWork Background"></iframe>
+
+    <div class="app-shell">
+
+        <!-- TOP NAVBAR (LINKED DIRECTLY TO employeeJobs.html) -->
+        <header class="top-glass-header">
+            <nav class="navbar">
+                <a href="employeeJobs.html" class="brand-area" title="Back to Find Odd Jobs">
+                    <img src="EquiWork-Logo-removebg-preview.png" alt="EquiWork" class="brand-logo">
+                </a>
+
+                <div class="nav-links">
+                    <a href="employeeJobs.html" class="nav-link">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.2">
+                            <circle cx="11" cy="11" r="8" />
+                            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                        </svg>
+                        Find Odd Jobs
+                    </a>
+                    <a href="employeeJobs.html?tab=applied" class="nav-link">My Applications</a>
+                    <a href="employeeJobs.html?tab=saved" class="nav-link">Saved Jobs</a>
+                </div>
+
+                <div class="nav-actions">
+                    <span class="lang-pill">Eng</span>
+
+                    <a href="employeeProfile.html" class="icon-link" title="Profile" aria-label="Profile">
+                        <img src="assets/profile-icon.png" alt="Profile" class="nav-icon-img"
+                            onerror="this.onerror=null;this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2218%22 height=%2218%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23292313%22 stroke-width=%222%22><path d=%22M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2%22/><circle cx=%2212%22 cy=%227%22 r=%224%22/></svg>';">
+                    </a>
+
+                    <a href="employeeSettings.html" class="icon-link active" title="Settings" aria-label="Settings">
+                        <img src="assets/settings-icon.png" alt="Settings" class="nav-icon-img"
+                            onerror="this.onerror=null;this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2218%22 height=%2218%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23292313%22 stroke-width=%222%22><circle cx=%2212%22 cy=%2212%22 r=%223%22/><path d=%22M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z%22/></svg>';">
+                    </a>
+
+                    <a href="signIn.html" class="icon-link danger" title="Sign Out" aria-label="Sign Out">
+                        <img src="assets/signout-icon.png" alt="Sign Out" class="nav-icon-img"
+                            onerror="this.onerror=null;this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2218%22 height=%2218%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23dc2626%22 stroke-width=%222%22><path d=%22M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4%22/><polyline points=%2216 17 21 12 16 7%22/><line x1=%2221%22 y1=%2212%22 x2=%229%22 y2=%2212%22/></svg>';">
+                    </a>
+                </div>
+            </nav>
+        </header>
+
+        <div class="page-header-row">
+            <div>
+                <a href="employeeJobs.html" class="back-link">‹ Back to Find Odd Jobs</a>
+                <h1 class="page-title">Account &amp; Job Alert Settings</h1>
+            </div>
+            <button type="button" class="btn-primary" id="saveSettingsBtn">Save Preferences</button>
+        </div>
+
+        <div class="settings-grid">
+
+            <aside class="card-panel settings-menu">
+                <button type="button" class="menu-item active" data-target="alertsCard">Job Alerts &amp;
+                    Notifications</button>
+                <button type="button" class="menu-item" data-target="payoutCard">Payout &amp; Fair Wage</button>
+                <button type="button" class="menu-item" data-target="securityCard">Account &amp; Security</button>
+            </aside>
+
+            <div>
+                <!-- ALERTS -->
+                <div class="card-panel" id="alertsCard">
+                    <h3 class="section-title">Job Alerts &amp; FCFS Matching</h3>
+
+                    <div class="setting-row">
+                        <div>
+                            <div class="setting-label">Instant Odd Job SMS &amp; App Alerts</div>
+                            <div class="setting-desc">Get notified right away when new jobs match your skills in
+                                Batangas or Laguna.</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="setting-row">
+                        <div>
+                            <div class="setting-label">Auto-Queue FCFS Skill Matches</div>
+                            <div class="setting-desc">Prioritize jobs that match 100% of your verified worker skills.
+                            </div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="setting-row">
+                        <div>
+                            <div class="setting-label">Preferred Search Radius</div>
+                            <div class="setting-desc">Distance from your primary barangay / city.</div>
+                        </div>
+                        <div class="dd dd--field" id="searchRadiusDropdown" data-value="Within 15 km (City-wide)">
+                            <button class="dd__btn" type="button" aria-haspopup="listbox" aria-expanded="false">
+                                <span class="dd__label">Within 15 km (City-wide)</span>
+                                <svg class="dd__chev" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M6 9l6 6 6-6" />
+                                </svg>
+                            </button>
+                            <ul class="dd__menu dd__menu--right" role="listbox">
+                                <li data-value="Within 5 km" role="option" aria-selected="false">Within 5 km</li>
+                                <li data-value="Within 15 km (City-wide)" class="is-selected" role="option"
+                                    aria-selected="true">Within 15 km (City-wide)</li>
+                                <li data-value="Within 30 km (Provincial)" role="option" aria-selected="false">Within 30
+                                    km (Provincial)</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PAYOUT -->
+                <div class="card-panel" id="payoutCard">
+                    <h3 class="section-title">Payout &amp; Fair Wage Preferences</h3>
+
+                    <div class="setting-row">
+                        <div>
+                            <div class="setting-label">Preferred Payout Method</div>
+                            <div class="setting-desc">Shown on your digital work record and e-receipts.</div>
+                        </div>
+                        <div class="dd dd--field" id="payoutMethodDropdown" data-value="GCash / E-Wallet">
+                            <button class="dd__btn" type="button" aria-haspopup="listbox" aria-expanded="false">
+                                <span class="dd__label">GCash / E-Wallet</span>
+                                <svg class="dd__chev" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M6 9l6 6 6-6" />
+                                </svg>
+                            </button>
+                            <ul class="dd__menu dd__menu--right" role="listbox">
+                                <li data-value="GCash / E-Wallet" class="is-selected" role="option"
+                                    aria-selected="true">GCash / E-Wallet</li>
+                                <li data-value="Cash On-Site (Same Day)" role="option" aria-selected="false">Cash
+                                    On-Site (Same Day)</li>
+                                <li data-value="Maya" role="option" aria-selected="false">Maya</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="setting-row">
+                        <div>
+                            <div class="setting-label">GCash Account Number</div>
+                            <div class="setting-desc">Used for digital payout verification.</div>
+                        </div>
+                        <input type="text" class="field-input" value="+63 917 882 4190">
+                    </div>
+                </div>
+
+                <!-- SECURITY -->
+                <div class="card-panel" id="securityCard" style="margin-bottom:0;">
+                    <h3 class="section-title">Account &amp; Security</h3>
+
+                    <div class="setting-row">
+                        <div>
+                            <div class="setting-label">Show Phone Number Only After Match</div>
+                            <div class="setting-desc">Protects your mobile number until an employer approves your FCFS
+                                slot.</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="setting-row">
+                        <div>
+                            <div class="setting-label">Sign Out of Current Session</div>
+                            <div class="setting-desc">Return to the EquiWork login screen.</div>
+                        </div>
+                        <a href="signIn.html" class="btn-danger-outline"
+                            style="display:inline-flex;align-items:center;text-decoration:none;">
+                            Sign Out
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        function closeAllDropdowns(except) {
+            document.querySelectorAll(".dd.is-open").forEach((dd) => {
+                if (dd !== except) {
+                    dd.classList.remove("is-open");
+                    const btn = dd.querySelector(".dd__btn");
+                    if (btn) btn.setAttribute("aria-expanded", "false");
+                }
+            });
+        }
+
+        function bindCustomDropdown(dd, onSelect) {
+            if (!dd || dd.dataset.bound === "true") return;
+            dd.dataset.bound = "true";
+
+            const button = dd.querySelector(".dd__btn");
+            const label = dd.querySelector(".dd__label");
+            const items = dd.querySelectorAll(".dd__menu li");
+            const isField = dd.classList.contains("dd--field");
+
+            button.addEventListener("click", (e) => {
+                e.stopPropagation();
+                closeAllDropdowns(dd);
+                const isOpen = dd.classList.toggle("is-open");
+                button.setAttribute("aria-expanded", String(isOpen));
+            });
+
+            items.forEach((item) => {
+                item.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    items.forEach((li) => {
+                        li.classList.remove("is-selected");
+                        li.setAttribute("aria-selected", "false");
+                    });
+                    item.classList.add("is-selected");
+                    item.setAttribute("aria-selected", "true");
+
+                    label.textContent = item.textContent.trim();
+                    dd.dataset.value = item.dataset.value;
+                    dd.classList.remove("is-open");
+                    button.setAttribute("aria-expanded", "false");
+
+                    if (!isField) {
+                        dd.classList.toggle("has-value", item.dataset.value !== "");
+                    }
+                    if (typeof onSelect === "function") onSelect(item.dataset.value);
+                });
+            });
+        }
+
+        document.querySelectorAll(".dd").forEach((dd) => bindCustomDropdown(dd));
+
+        document.addEventListener("click", (e) => {
+            if (!e.target.closest(".dd")) closeAllDropdowns(null);
+        });
+
+        document.querySelectorAll(".settings-menu .menu-item").forEach(btn => {
+            btn.addEventListener("click", () => {
+                document.querySelectorAll(".settings-menu .menu-item").forEach(b => b.classList.remove("active"));
+                btn.classList.add("active");
+                const target = document.getElementById(btn.dataset.target);
+                if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+            });
+        });
+
+        document.getElementById("saveSettingsBtn").addEventListener("click", () => {
+            const container = document.getElementById("toastContainer");
+            container.innerHTML = `<div class="glass-toast">Account &amp; job alert preferences saved!</div>`;
+            setTimeout(() => { container.innerHTML = ""; }, 2800);
+        });
+    </script>
+
+</body>
+
+</html>
