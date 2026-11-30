@@ -3103,28 +3103,34 @@
             }
 
             static async fetchJobs(filters = {}) {
-                let results = SEED_JOBS_DTO.map(this.normalizeJobDTO);
+                const token = localStorage.getItem("equiwork_jwt");
+                if (!token) throw new Error("Please sign in to browse and apply for jobs.");
+                const params = new URLSearchParams();
+                if (filters.keyword) params.set("keyword", filters.keyword);
+                if (filters.location) params.set("location", filters.location);
+                if (filters.category) params.set("category", filters.category);
+                if (filters.employmentTypes?.length === 1) {
+                    params.set("employmentType", filters.employmentTypes[0]);
+                }
+                if (filters.minPay > 0) params.set("minPay", String(filters.minPay));
 
-                if (filters.keyword) {
-                    const q = filters.keyword.toLowerCase();
-                    results = results.filter(j =>
-                        j.title.toLowerCase().includes(q) ||
-                        j.category.toLowerCase().includes(q) ||
-                        j.company.toLowerCase().includes(q)
-                    );
+                const response = await fetch(`http://localhost:8080/api/jobs?${params}`, {
+                    headers: { "Authorization": `Bearer ${token}` }
+                });
+                const responseText = await response.text();
+                let payload;
+                try {
+                    payload = responseText ? JSON.parse(responseText) : null;
+                } catch {
+                    payload = null;
                 }
-                if (filters.location) {
-                    const loc = filters.location.toLowerCase();
-                    results = results.filter(j => j.location.toLowerCase().includes(loc));
+                if (!response.ok) {
+                    throw new Error(payload?.message || "Unable to load jobs from the server.");
                 }
-                if (filters.category) {
-                    results = results.filter(j => j.category === filters.category);
-                }
-                if (filters.employmentTypes?.length) {
-                    results = results.filter(j => filters.employmentTypes.includes(j.employmentType));
-                }
-                if (filters.minPay > 0) {
-                    results = results.filter(j => j.rateAmount >= filters.minPay || j.monthlyEquivalent >= filters.minPay);
+                let results = (payload || []).map(this.normalizeJobDTO);
+                state.allCatalog = results;
+                if (filters.employmentTypes?.length > 1) {
+                    results = results.filter(job => filters.employmentTypes.includes(job.employmentType));
                 }
                 if (filters.quickChip === "tomorrow") {
                     results = results.filter(j => j.startsTomorrow);
@@ -3144,10 +3150,34 @@
 
                 return results;
             }
+
+            static async requestEmployee(path, options = {}) {
+                const token = localStorage.getItem("equiwork_jwt");
+                if (!token) throw new Error("Please sign in to use employee job features.");
+                const response = await fetch(`http://localhost:8080/api/employee${path}`, {
+                    ...options,
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": `Bearer ${token}`,
+                        ...(options.headers || {})
+                    }
+                });
+                const responseText = await response.text();
+                let payload;
+                try {
+                    payload = responseText ? JSON.parse(responseText) : null;
+                } catch {
+                    payload = null;
+                }
+                if (!response.ok) {
+                    throw new Error(payload?.message || "The server could not complete this request.");
+                }
+                return payload;
+            }
         }
 
         const state = {
-            allCatalog: SEED_JOBS_DTO.map(EquiWorkApi.normalizeJobDTO),
+            allCatalog: [],
             jobs: [],
             savedIds: new Set(),
             applications: new Map(),
@@ -3156,18 +3186,6 @@
             viewMode: "board",
             trackedJobId: null
         };
-
-        // Initialize default applications
-        state.allCatalog.forEach(j => {
-            if (j.applicationStatus) {
-                state.applications.set(j.id, {
-                    status: j.applicationStatus,
-                    rated: false,
-                    ratingStars: 5,
-                    ratingReview: ""
-                });
-            }
-        });
 
         const topGlassHeader = document.getElementById("topGlassHeader");
         const workspaceGrid = document.getElementById("workspaceGrid");
@@ -3966,8 +3984,8 @@
 
             document.getElementById("closeDrawerBtn").addEventListener("click", closeJobDrawer);
 
-            document.getElementById("drawerSaveBtn").addEventListener("click", (e) => {
-                handleToggleSave(job.id);
+            document.getElementById("drawerSaveBtn").addEventListener("click", async (e) => {
+                await handleToggleSave(job.id);
                 e.target.textContent = state.savedIds.has(job.id) ? "Saved ✓" : "Save Job";
             });
 
@@ -3992,28 +4010,43 @@
 
             const confirmBtn = document.getElementById("confirmApplyBtn");
             if (confirmBtn) {
-                confirmBtn.addEventListener("click", () => {
-                    state.applications.set(job.id, {
-                        status: "NOT_STARTED",
-                        rated: false,
-                        ratingStars: 5,
-                        ratingReview: ""
-                    });
-                    updateNavBadges();
-                    renderJobs();
-                    closeJobDrawer();
-                    showToast(`Application sent for "${job.title}"!`);
+                confirmBtn.addEventListener("click", async () => {
+                    try {
+                        await EquiWorkApi.requestEmployee(`/applications/${job.id}`, {
+                            method: "POST",
+                            body: JSON.stringify({
+                                coverNote: document.getElementById("coverNoteInput").value.trim()
+                            })
+                        });
+                        state.applications.set(job.id, {
+                            status: "NOT_STARTED",
+                            rated: false,
+                            ratingStars: 5,
+                            ratingReview: ""
+                        });
+                        updateNavBadges();
+                        renderJobs();
+                        closeJobDrawer();
+                        showToast(`Application sent for "${job.title}"!`);
+                    } catch (error) {
+                        showToast(error.message);
+                    }
                 });
             }
 
             const confirmCancelBtn = document.getElementById("confirmCancelBtn");
             if (confirmCancelBtn) {
-                confirmCancelBtn.addEventListener("click", () => {
-                    state.applications.delete(job.id);
-                    updateNavBadges();
-                    renderJobs();
-                    closeJobDrawer();
-                    showToast(`Cancelled "${job.title}".`);
+                confirmCancelBtn.addEventListener("click", async () => {
+                    try {
+                        await EquiWorkApi.requestEmployee(`/applications/${job.id}`, { method: "DELETE" });
+                        state.applications.delete(job.id);
+                        updateNavBadges();
+                        renderJobs();
+                        closeJobDrawer();
+                        showToast(`Cancelled "${job.title}".`);
+                    } catch (error) {
+                        showToast(error.message);
+                    }
                 });
             }
         }
@@ -4023,16 +4056,24 @@
             drawer.classList.remove("open");
         }
 
-        function handleToggleSave(jobId) {
-            if (state.savedIds.has(jobId)) {
-                state.savedIds.delete(jobId);
-                showToast("Removed from saved jobs");
-            } else {
-                state.savedIds.add(jobId);
-                showToast("Odd job saved to your bookmarks");
+        async function handleToggleSave(jobId) {
+            const isSaved = state.savedIds.has(jobId);
+            try {
+                await EquiWorkApi.requestEmployee(`/saved-jobs/${jobId}`, {
+                    method: isSaved ? "DELETE" : "POST"
+                });
+                if (isSaved) {
+                    state.savedIds.delete(jobId);
+                    showToast("Removed from saved jobs");
+                } else {
+                    state.savedIds.add(jobId);
+                    showToast("Odd job saved to your bookmarks");
+                }
+                updateNavBadges();
+                renderJobs();
+            } catch (error) {
+                showToast(error.message);
             }
-            updateNavBadges();
-            renderJobs();
         }
 
         function gatherFilters() {
@@ -4050,9 +4091,36 @@
 
         async function loadFilteredJobs() {
             const filters = gatherFilters();
-            state.jobs = await EquiWorkApi.fetchJobs(filters);
+            try {
+                state.jobs = await EquiWorkApi.fetchJobs(filters);
+                updateNavBadges();
+                renderJobs();
+            } catch (error) {
+                resultsCount.textContent = error.message;
+                jobsGrid.innerHTML = "";
+            }
+        }
+
+        async function loadEmployeeWorkspace() {
+            const [savedJobs, applications] = await Promise.all([
+                EquiWorkApi.requestEmployee("/saved-jobs"),
+                EquiWorkApi.requestEmployee("/applications")
+            ]);
+            state.savedIds = new Set(savedJobs.map(job => job.id));
+            state.applications = new Map(
+                applications
+                    .filter(application => application.status !== "CANCELLED")
+                    .map(application => [
+                        application.jobId,
+                        {
+                            status: application.status === "APPLIED" ? "NOT_STARTED" : application.status,
+                            rated: false,
+                            ratingStars: 5,
+                            ratingReview: ""
+                        }
+                    ])
+            );
             updateNavBadges();
-            renderJobs();
         }
 
         function debounce(fn, delay = 250) {
@@ -4169,7 +4237,17 @@
             });
         }
 
-        loadFilteredJobs();
+        document.querySelector(".icon-link.danger")?.addEventListener("click", () => {
+            localStorage.removeItem("equiwork_jwt");
+            localStorage.removeItem("equiwork_user");
+        });
+
+        loadEmployeeWorkspace()
+            .then(loadFilteredJobs)
+            .catch(error => {
+                resultsCount.textContent = error.message;
+                showToast(error.message);
+            });
     </script>
 
 </body>

@@ -613,7 +613,7 @@
                                 Batangas or Laguna.</div>
                         </div>
                         <label class="switch">
-                            <input type="checkbox" checked>
+                            <input type="checkbox" id="jobAlertsEnabled" checked>
                             <span class="slider"></span>
                         </label>
                     </div>
@@ -625,7 +625,7 @@
                             </div>
                         </div>
                         <label class="switch">
-                            <input type="checkbox" checked>
+                            <input type="checkbox" id="autoQueueMatches" checked>
                             <span class="slider"></span>
                         </label>
                     </div>
@@ -684,7 +684,7 @@
                             <div class="setting-label">GCash Account Number</div>
                             <div class="setting-desc">Used for digital payout verification.</div>
                         </div>
-                        <input type="text" class="field-input" value="+63 917 882 4190">
+                        <input type="text" id="payoutAccount" class="field-input" value="">
                     </div>
                 </div>
 
@@ -699,7 +699,7 @@
                                 slot.</div>
                         </div>
                         <label class="switch">
-                            <input type="checkbox" checked>
+                            <input type="checkbox" id="hidePhoneUntilMatch" checked>
                             <span class="slider"></span>
                         </label>
                     </div>
@@ -709,7 +709,7 @@
                             <div class="setting-label">Sign Out of Current Session</div>
                             <div class="setting-desc">Return to the EquiWork login screen.</div>
                         </div>
-                        <a href="signIn.html" class="btn-danger-outline"
+                        <a href="signIn.html" id="signOutLink" class="btn-danger-outline"
                             style="display:inline-flex;align-items:center;text-decoration:none;">
                             Sign Out
                         </a>
@@ -787,11 +787,88 @@
             });
         });
 
-        document.getElementById("saveSettingsBtn").addEventListener("click", () => {
+        function showSettingsToast(message) {
             const container = document.getElementById("toastContainer");
-            container.innerHTML = `<div class="glass-toast">Account &amp; job alert preferences saved!</div>`;
+            const toast = document.createElement("div");
+            toast.className = "glass-toast";
+            toast.textContent = message;
+            container.replaceChildren(toast);
             setTimeout(() => { container.innerHTML = ""; }, 2800);
+        }
+
+        async function settingsApi(method, payload) {
+            const token = localStorage.getItem("equiwork_jwt");
+            if (!token) throw new Error("Please sign in before saving your preferences.");
+            const response = await fetch("http://localhost:8080/api/employee/settings", {
+                method,
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`
+                },
+                body: payload ? JSON.stringify(payload) : undefined
+            });
+            let body = null;
+            if (response.status !== 204) {
+                try {
+                    body = await response.json();
+                } catch {
+                    body = null;
+                }
+            }
+            if (!response.ok) throw new Error(body?.message || "The settings request failed.");
+            return body;
+        }
+
+        function setDropdownValue(id, value) {
+            const dropdown = document.getElementById(id);
+            const option = Array.from(dropdown.querySelectorAll(".dd__menu li"))
+                .find(item => item.dataset.value === value);
+            if (!option) return;
+            dropdown.dataset.value = value;
+            dropdown.querySelector(".dd__label").textContent = option.textContent.trim();
+            dropdown.querySelectorAll(".dd__menu li").forEach(item => {
+                const selected = item === option;
+                item.classList.toggle("is-selected", selected);
+                item.setAttribute("aria-selected", String(selected));
+            });
+        }
+
+        function populateSettings(settings) {
+            document.getElementById("jobAlertsEnabled").checked = settings.jobAlertsEnabled;
+            document.getElementById("autoQueueMatches").checked = settings.autoQueueMatches;
+            document.getElementById("hidePhoneUntilMatch").checked = settings.hidePhoneUntilMatch;
+            document.getElementById("payoutAccount").value = settings.payoutAccount || "";
+            setDropdownValue("searchRadiusDropdown", settings.searchRadius);
+            setDropdownValue("payoutMethodDropdown", settings.payoutMethod);
+        }
+
+        document.getElementById("saveSettingsBtn").addEventListener("click", async () => {
+            const payload = {
+                jobAlertsEnabled: document.getElementById("jobAlertsEnabled").checked,
+                autoQueueMatches: document.getElementById("autoQueueMatches").checked,
+                searchRadius: document.getElementById("searchRadiusDropdown").dataset.value,
+                payoutMethod: document.getElementById("payoutMethodDropdown").dataset.value,
+                payoutAccount: document.getElementById("payoutAccount").value.trim(),
+                hidePhoneUntilMatch: document.getElementById("hidePhoneUntilMatch").checked
+            };
+            try {
+                populateSettings(await settingsApi("PUT", payload));
+                showSettingsToast("Account and job alert preferences saved.");
+            } catch (error) {
+                showSettingsToast(error.message);
+            }
         });
+
+        document.getElementById("signOutLink").addEventListener("click", () => {
+            localStorage.removeItem("equiwork_jwt");
+            localStorage.removeItem("equiwork_user");
+        });
+
+        if (localStorage.getItem("equiwork_jwt")) {
+            settingsApi("GET")
+                .then(populateSettings)
+                .catch(error => showSettingsToast(error.message));
+        }
     </script>
 
 </body>

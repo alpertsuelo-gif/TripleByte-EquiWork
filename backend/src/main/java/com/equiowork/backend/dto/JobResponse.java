@@ -1,0 +1,67 @@
+package com.equiowork.backend.dto;
+
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+
+import com.equiowork.backend.model.JobPosting;
+
+public class JobResponse {
+
+    private final Long id;
+    private final String jobCode;
+    private final String title;
+    private final String description;
+    private final String category;
+    private final String location;
+    private final String employmentType;
+    private final double rateAmount;
+    private final String rateUnit;
+    private final String startSchedule;
+    private final String companyName;
+    private final String providerPerson;
+    private final Instant createdAt;
+    private final boolean startsTomorrow;
+    private final long postedDaysAgo;
+
+    public JobResponse(JobPosting job) {
+        this.id = job.getId();
+        this.jobCode = "EQ-" + job.getId() + "-PH";
+        this.title = job.getTitle();
+        this.description = job.getDescription();
+        this.category = job.getCategory();
+        this.location = job.getLocation();
+        this.employmentType = job.getEmploymentType();
+        this.rateAmount = job.getRateAmount();
+        this.rateUnit = job.getRateUnit();
+        this.startSchedule = job.getStartSchedule();
+        this.companyName = job.getEmployer() != null && job.getEmployer().getCompany() != null
+            ? job.getEmployer().getCompany().getName() : "Verified Employer";
+        this.providerPerson = job.getEmployer() == null
+            ? "Verified Employer"
+            : String.join(" ", safe(job.getEmployer().getFirstName()), safe(job.getEmployer().getLastName())).trim();
+        this.createdAt = job.getCreatedAt();
+        this.startsTomorrow = job.getStartSchedule() != null
+            && job.getStartSchedule().toLowerCase().contains("tomorrow");
+        this.postedDaysAgo = job.getCreatedAt() == null
+            ? 0
+            : Math.max(0, ChronoUnit.DAYS.between(job.getCreatedAt(), Instant.now()));
+    }
+
+    private static String safe(String value) { return value == null ? "" : value; }
+
+    public Long getId() { return id; }
+    public String getJobCode() { return jobCode; }
+    public String getTitle() { return title; }
+    public String getDescription() { return description; }
+    public String getCategory() { return category; }
+    public String getLocation() { return location; }
+    public String getEmploymentType() { return employmentType; }
+    public double getRateAmount() { return rateAmount; }
+    public String getRateUnit() { return rateUnit; }
+    public String getStartSchedule() { return startSchedule; }
+    public String getCompanyName() { return companyName; }
+    public String getProviderPerson() { return providerPerson; }
+    public Instant getCreatedAt() { return createdAt; }
+    public boolean isStartsTomorrow() { return startsTomorrow; }
+    public long getPostedDaysAgo() { return postedDaysAgo; }
+}

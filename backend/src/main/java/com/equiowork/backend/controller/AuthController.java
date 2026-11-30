@@ -50,7 +50,10 @@ public class AuthController {
         if (accountOpt.isPresent() && passwordEncoder.matches(request.getPassword(), accountOpt.get().getPasswordHash())) {
             Account account = accountOpt.get();
             // POLYMORPHISM: same call, different result depending on actual subclass
-            return ResponseEntity.ok(new LoginResponse("Login successful.", account.getEmail(), account.getRoleName()));
+            String token = JwtUtil.generateToken(account.getId(), account.getEmail(), account.getRoleName());
+            return ResponseEntity.ok(new LoginResponse(
+                "Login successful.", account.getEmail(), account.getRoleName(), token, account.getId()
+            ));
         }
 
         return ResponseEntity.status(401).body("Invalid email or password.");
