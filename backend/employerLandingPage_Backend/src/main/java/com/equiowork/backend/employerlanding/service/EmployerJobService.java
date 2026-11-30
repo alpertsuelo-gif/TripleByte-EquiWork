@@ -1,0 +1,243 @@
+package com.equiowork.backend.employerlanding.service;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import com.equiowork.backend.employerlanding.dto.ApplicantResponse;
+import com.equiowork.backend.employerlanding.dto.JobApplicantsResponse;
+import com.equiowork.backend.employerlanding.dto.JobPageResponse;
+import com.equiowork.backend.employerlanding.dto.JobRequest;
+import com.equiowork.backend.employerlanding.dto.JobResponse;
+import com.equiowork.backend.employerlanding.dto.WageCheckRequest;
+import com.equiowork.backend.employerlanding.dto.WageCheckResponse;
+import com.equiowork.backend.employerlanding.model.ApplicationStatus;
+import com.equiowork.backend.employerlanding.model.JobApplication;
+import com.equiowork.backend.employerlanding.model.JobPosting;
+import com.equiowork.backend.employerlanding.model.JobStatus;
+import com.equiowork.backend.employerlanding.repository.JobApplicationRepository;
+import com.equiowork.backend.employerlanding.repository.JobPostingRepository;
+import com.equiowork.backend.model.Company;
+import com.equiowork.backend.repository.CompanyRepository;
+
+@Service
+public class EmployerJobService {
+
+    private final JobPostingRepository jobRepository;
+    private final JobApplicationRepository applicationRepository;
+    private final CompanyRepository companyRepository;
+    private final WageGuidelineService wageGuidelineService;
+
+    public EmployerJobService(
+        JobPostingRepository jobRepository,
+        JobApplicationRepository applicationRepository,
+        CompanyRepository companyRepository,
+        WageGuidelineService wageGuidelineService
+    ) {
+        this.jobRepository = jobRepository;
+        this.applicationRepository = applicationRepository;
+        this.companyRepository = companyRepository;
+        this.wageGuidelineService = wageGuidelineService;
+    }
+
+    public JobPageResponse listJobs(
+        Long employerId,
+        JobStatus status,
+        String query,
+        String location,
+        String workType,
+        String classification,
+        int requestedPage,
+        int requestedSize
+    ) {
+        List<JobPosting> filtered = jobRepository.findAllByCompany_Owner_IdOrderByPostedAtDesc(employerId).stream()
+            .filter(job -> status == null || job.getStatus() == status)
+            .filter(job -> contains(job.getTitle(), query) || contains(job.getDescription(), query))
+            .filter(job -> contains(job.getLocation(), location))
+            .filter(job -> matches(job.getWorkType(), workType))
+            .filter(job -> matches(job.getClassification(), classification))
+            .toList();
+
+        int page = Math.max(0, requestedPage);
+        int size = Math.max(1, Math.min(requestedSize, 100));
+        int start = (int) Math.min((long) page * size, filtered.size());
+        int end = Math.min(start + size, filtered.size());
+        List<JobResponse> content = filtered.subList(start, end).stream()
+            .map(this::toJobResponse)
+            .toList();
+        int totalPages = (int) Math.ceil((double) filtered.size() / size);
+
+        return new JobPageResponse(content, page, size, filtered.size(), totalPages);
+    }
+
+    @Transactional
+    public JobResponse publish(Long employerId, JobRequest request) {
+        WageCheckResponse validation = checkWage(new WageCheckRequest(
+            request.location(),
+            request.classification(),
+            request.payAmount(),
+            request.currency(),
+            request.payPeriod()
+        ));
+        if (!validation.eligible()) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, validation.message());
+        }
+
+        Company company = companyRepository.findByOwner_Id(employerId)
+            .orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "Complete company setup before publishing a job."
+            ));
+
+        JobPosting job = new JobPosting();
+        job.setCompany(company);
+        job.setTitle(request.title().strip());
+        job.setLocation(request.location().strip());
+        job.setPayAmount(request.payAmount());
+        job.setCurrency(request.currency().strip().toUpperCase(Locale.ROOT));
+        job.setPayPeriod(request.payPeriod());
+        job.setWorkType(request.workType().strip());
+        job.setClassification(request.classification().strip());
+        job.setDescription(request.description().strip());
+        job.setStatus(JobStatus.ACTIVE);
+        job.setPostedAt(Instant.now());
+        job.setWageGuidelineVersion(validation.guidelineVersion());
+        return toJobResponse(jobRepository.save(job));
+    }
+
+    public WageCheckResponse checkWage(WageCheckRequest request) {
+        return wageGuidelineService.check(
+            request.classification(),
+            request.payAmount(),
+            request.currency(),
+            request.payPeriod()
+        );
+    }
+
+    @Transactional
+    public JobResponse updateStatus(Long employerId, Long jobId, JobStatus status) {
+        JobPosting job = getOwnedJob(employerId, jobId);
+        job.setStatus(status);
+        job.setArchivedAt(status == JobStatus.ARCHIVED ? Instant.now() : null);
+        return toJobResponse(job);
+    }
+
+    @Transactional
+    public void deleteArchivedJob(Long employerId, Long jobId) {
+        JobPosting job = getOwnedJob(employerId, jobId);
+        if (job.getStatus() != JobStatus.ARCHIVED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only archived postings can be permanently deleted.");
+        }
+        jobRepository.delete(job);
+    }
+
+    @Transactional(readOnly = true)
+    public List<JobApplicantsResponse> listAllApplicants(Long employerId) {
+        List<JobPosting> jobs = jobRepository.findAllByCompany_Owner_IdOrderByPostedAtDesc(employerId);
+        List<JobApplication> applications =
+            applicationRepository.findByJobPosting_Company_Owner_IdOrderByAppliedAtAscIdAsc(employerId);
+        Map<Long, List<JobApplication>> applicationsByJob = applications.stream()
+            .collect(Collectors.groupingBy(
+                application -> application.getJobPosting().getId(),
+                LinkedHashMap::new,
+                Collectors.toList()
+            ));
+
+        List<JobApplicantsResponse> result = new ArrayList<>();
+        for (JobPosting job : jobs) {
+            List<JobApplication> jobApplications = applicationsByJob.get(job.getId());
+            if (jobApplications != null && !jobApplications.isEmpty()) {
+                result.add(new JobApplicantsResponse(
+                    job.getId(),
+                    job.getTitle(),
+                    job.getLocation(),
+                    toApplicantResponses(jobApplications)
+                ));
+            }
+        }
+        return result;
+    }
+
+    @Transactional(readOnly = true)
+    public JobApplicantsResponse listApplicants(Long employerId, Long jobId) {
+        JobPosting job = getOwnedJob(employerId, jobId);
+        List<JobApplication> applications = applicationRepository.findByJobPosting_IdOrderByAppliedAtAscIdAsc(jobId);
+        return new JobApplicantsResponse(
+            job.getId(),
+            job.getTitle(),
+            job.getLocation(),
+            toApplicantResponses(applications)
+        );
+    }
+
+    private List<ApplicantResponse> toApplicantResponses(List<JobApplication> applications) {
+        List<ApplicantResponse> response = new ArrayList<>();
+        for (int index = 0; index < applications.size(); index++) {
+            JobApplication application = applications.get(index);
+            response.add(toApplicantResponse(application, index + 1));
+        }
+        return response;
+    }
+
+    ApplicantResponse toApplicantResponse(JobApplication application, int queuePosition) {
+        var employee = application.getEmployee();
+        String name = ((employee.getFirstName() == null ? "" : employee.getFirstName()) + " "
+            + (employee.getLastName() == null ? "" : employee.getLastName())).strip();
+        return new ApplicantResponse(
+            application.getId(),
+            application.getJobPosting().getId(),
+            employee.getId(),
+            name.isEmpty() ? employee.getEmail() : name,
+            employee.getProfileLocation(),
+            application.getExperience(),
+            application.getNote(),
+            application.getStatus(),
+            application.getAppliedAt(),
+            application.getAcceptedAt(),
+            queuePosition,
+            application.getAgreedPayAmount()
+        );
+    }
+
+    JobResponse toJobResponse(JobPosting job) {
+        return new JobResponse(
+            job.getId(),
+            job.getTitle(),
+            job.getLocation(),
+            job.getPayAmount(),
+            job.getCurrency(),
+            job.getPayPeriod(),
+            job.getWorkType(),
+            job.getClassification(),
+            job.getDescription(),
+            job.getStatus(),
+            job.getPostedAt(),
+            job.getArchivedAt(),
+            applicationRepository.countByJobPosting_Id(job.getId()),
+            job.getWageGuidelineVersion()
+        );
+    }
+
+    JobPosting getOwnedJob(Long employerId, Long jobId) {
+        return jobRepository.findByIdAndCompany_Owner_Id(jobId, employerId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Job posting not found."));
+    }
+
+    private boolean contains(String value, String filter) {
+        return filter == null || filter.isBlank()
+            || value.toLowerCase(Locale.ROOT).contains(filter.strip().toLowerCase(Locale.ROOT));
+    }
+
+    private boolean matches(String value, String filter) {
+        return filter == null || filter.isBlank() || value.equalsIgnoreCase(filter.strip());
+    }
+}

@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EquiWork | Privacy Policy</title>
+
+<style>
+:root {
+    --primary: #261fc4;
+    --primary-dark: #15117a;
+    --heading-color: #1f2247;
+    --text-main: #222638;
+    --text-muted: #4b5068;
+    --glass-bg: rgba(255, 255, 255, 0.88);
+    --glass-border: rgba(255, 255, 255, 0.94);
+    --divider: rgba(148, 163, 184, 0.35);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 36px 16px 48px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: transparent;
+    color: var(--text-main);
+    overflow-x: hidden;
+}
+
+/* BACKGROUND */
+.background-frame {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: none;
+    z-index: -1;
+}
+
+/* WRAPPER */
+.page-wrapper {
+    width: 100%;
+    max-width: 840px;
+    display: flex;
+    flex-direction: column;
+    animation: cardFadeIn 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes cardFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* TOP NAV BAR */
+.top-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    padding: 0 4px;
+}
+
+.back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    color: var(--heading-color);
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    box-shadow: 0 4px 12px rgba(15, 20, 55, 0.12);
+    transition: all 0.2s ease;
+}
+
+.back-btn:hover {
+    background: #ffffff;
+    transform: translateY(-1px);
+}
+
+.back-btn svg {
+    width: 16px;
+    height: 16px;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    fill: none;
+}
+
+.doc-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.82);
+    padding: 5px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    box-shadow: 0 4px 12px rgba(15, 20, 55, 0.1);
+}
+
+.doc-pill {
+    padding: 6px 12px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    color: var(--text-muted);
+    transition: all 0.2s ease;
+}
+
+.doc-pill:hover {
+    color: var(--primary);
+}
+
+.doc-pill.active {
+    background: linear-gradient(90deg, var(--primary), var(--primary-dark));
+    color: #ffffff;
+}
+
+/* MAIN LEGAL CARD */
+.legal-card {
+    width: 100%;
+    padding: 42px 52px 46px;
+    background: var(--glass-bg);
+    backdrop-filter: blur(36px) saturate(160%);
+    -webkit-backdrop-filter: blur(36px) saturate(160%);
+    border: 1px solid var(--glass-border);
+    border-radius: 18px;
+    box-shadow:
+        0 24px 60px rgba(15, 20, 55, 0.2),
+        0 4px 16px rgba(15, 20, 55, 0.08),
+        inset 0 1px 1px rgba(255, 255, 255, 0.95);
+}
+
+/* HEADER */
+.legal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    padding-bottom: 22px;
+    margin-bottom: 26px;
+    border-bottom: 1px solid var(--divider);
+}
+
+.doc-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(38, 31, 196, 0.1);
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    margin-bottom: 8px;
+}
+
+.legal-title {
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--heading-color);
+    margin-bottom: 6px;
+}
+
+.legal-meta {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.header-logo {
+    width: 115px;
+    height: auto;
+    max-height: 64px;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+/* QUICK TOC */
+.toc-box {
+    padding: 16px 20px;
+    border-radius: 12px;
+    background: rgba(241, 243, 248, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    margin-bottom: 28px;
+}
+
+.toc-title {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+}
+
+.toc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 20px;
+    list-style: none;
+}
+
+.toc-grid a {
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--primary);
+    text-decoration: none;
+}
+
+.toc-grid a:hover {
+    text-decoration: underline;
+}
+
+/* CONTENT TYPOGRAPHY */
+.legal-section {
+    margin-bottom: 24px;
+    scroll-margin-top: 24px;
+}
+
+.legal-section h2 {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--heading-color);
+    margin-bottom: 10px;
+}
+
+.legal-section p {
+    font-size: 14.5px;
+    line-height: 1.65;
+    color: var(--text-main);
+    margin-bottom: 10px;
+}
+
+.legal-section ul {
+    padding-left: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.legal-section li {
+    font-size: 14.5px;
+    line-height: 1.6;
+    color: var(--text-main);
+}
+
+.legal-section a {
+    color: var(--primary);
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.legal-section a:hover {
+    text-decoration: underline;
+}
+
+/* RIGHTS CARDS */
+.rights-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 10px;
+}
+
+.right-item {
+    padding: 13px 15px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid var(--divider);
+}
+
+.right-item strong {
+    display: block;
+    font-size: 14px;
+    color: var(--heading-color);
+    margin-bottom: 3px;
+}
+
+.right-item span {
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--text-muted);
+}
+
+/* FOOTER ACTIONS */
+.legal-footer {
+    margin-top: 30px;
+    padding-top: 20px;
+    border-top: 1px solid var(--divider);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+}
+
+.footer-note {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 40px;
+    padding: 0 22px;
+    border: none;
+    border-radius: 8px;
+    background: linear-gradient(90deg, var(--primary), var(--primary-dark));
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    box-shadow: 0 6px 16px rgba(38, 31, 196, 0.24);
+    transition: all 0.2s ease;
+}
+
+.btn-primary:hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+}
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+    .legal-card {
+        padding: 28px 22px 32px;
+    }
+
+    .legal-header {
+        flex-direction: column-reverse;
+        gap: 12px;
+    }
+
+    .legal-title {
+        font-size: 24px;
+    }
+
+    .toc-grid,
+    .rights-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .top-nav {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+    }
+
+    .doc-switch {
+        justify-content: center;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<!-- BACKGROUND TEMPLATE -->
+<iframe
+    src="BackgroundTemplate/background_template.html"
+    class="background-frame"
+    title="EquiWork Background">
+</iframe>
+
+<div class="page-wrapper">
+
+    <!-- TOP NAVIGATION -->
+    <nav class="top-nav" aria-label="Document Navigation">
+        <button type="button" class="back-btn" id="backBtn">
+            <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 12H5M12 19l-7-7 7-7"></path>
+            </svg>
+            <span>Return to Previous Page</span>
+        </button>
+
+        <div class="doc-switch">
+            <a href="collection-notice.html" class="doc-pill">Collection Notice</a>
+            <a href="privacy.html" class="doc-pill active" aria-current="page">Privacy Policy</a>
+        </div>
+    </nav>
+
+    <!-- MAIN DOCUMENT CARD -->
+    <main class="legal-card">
+
+        <header class="legal-header">
+            <div>
+                <span class="doc-badge">Platform Privacy Standards</span>
+                <h1 class="legal-title">Privacy Policy</h1>
+                <p class="legal-meta">Last Updated: November 29, 2026 &bull; EquiWork Philippines</p>
+            </div>
+            <img
+                src="assets/EquiWork-Logo.png"
+                alt="EquiWork Logo"
+                class="header-logo"
+            >
+        </header>
+
+        <div class="toc-box">
+            <div class="toc-title">Contents</div>
+            <ul class="toc-grid">
+                <li><a href="#scope">1. Scope &amp; Commitment</a></li>
+                <li><a href="#sharing">5. How We Share Information</a></li>
+                <li><a href="#information">2. Information We Collect</a></li>
+                <li><a href="#security">6. Data Security &amp; Storage</a></li>
+                <li><a href="#usage">3. How We Use Your Data</a></li>
+                <li><a href="#rights">7. Your Privacy Rights</a></li>
+                <li><a href="#cookies">4. Cookies &amp; Local Storage</a></li>
+                <li><a href="#contact">8. Contact Our Privacy Team</a></li>
+            </ul>
+        </div>
+
+        <section class="legal-section" id="scope">
+            <h2>1. Scope &amp; Commitment</h2>
+            <p>
+                <strong>EquiWork</strong> ("we", "our", or "us") is committed to building a fair, inclusive, and trustworthy hiring platform across the Philippines. This Privacy Policy governs how we collect, use, store, disclose, and protect personal data across our web applications, employer dashboards, and candidate portals in accordance with the <strong>Philippine Data Privacy Act of 2012 (Republic Act No. 10173)</strong>.
+            </p>
+        </section>
+
+        <section class="legal-section" id="information">
+            <h2>2. Information We Collect</h2>
+            <ul>
+                <li><strong>Account &amp; Identity Data:</strong> Full name, email address, encrypted password hash, role designation (Employer or Employee), and phone number.</li>
+                <li><strong>Company &amp; Workspace Data:</strong> Company name, industry, team size, business country, website URL, and verification records.</li>
+                <li><strong>Recruitment &amp; Profile Data:</strong> Job postings, hiring specialties, candidate profiles, applications, and direct messages exchanged on EquiWork.</li>
+                <li><strong>Technical &amp; Usage Data:</strong> Browser type, IP address, authentication tokens, and security audit logs used to protect accounts from unauthorized access.</li>
+            </ul>
+        </section>
+
+        <section class="legal-section" id="usage">
+            <h2>3. How We Use Your Data</h2>
+            <p>We process personal information strictly to operate, improve, and secure EquiWork:</p>
+            <ul>
+                <li>Create, authenticate, and maintain user and company accounts.</li>
+                <li>Verify employer organizations to maintain a safe hiring environment for job seekers.</li>
+                <li>Facilitate fair job discovery, application review, and employer-candidate messaging.</li>
+                <li>Send critical account notifications, security alerts, and updates on your job postings or applications.</li>
+                <li>Deliver optional career advice, surveys, and newsletters when you have explicitly opted in.</li>
+            </ul>
+        </section>
+
+        <section class="legal-section" id="cookies">
+            <h2>4. Cookies &amp; Browser Storage</h2>
+            <p>
+                EquiWork uses essential browser storage (such as <code>localStorage</code> and <code>sessionStorage</code>) and session tokens to keep you signed in securely, preserve multi-step registration progress, and remember your workspace preferences. You can clear browser storage at any time through your browser settings, though doing so will sign you out of active sessions.
+            </p>
+        </section>
+
+        <section class="legal-section" id="sharing">
+            <h2>5. How We Share Information</h2>
+            <p>
+                EquiWork <strong>never sells</strong> personal information to third parties. We only disclose data when necessary:
+            </p>
+            <ul>
+                <li><strong>Between Employers &amp; Candidates:</strong> Public company profiles and job listings are visible to prospective applicants, and submitted applications are shared with the respective hiring employer.</li>
+                <li><strong>Service Providers:</strong> Trusted cloud hosting, email delivery, and security partners who process data strictly under our instructions and confidentiality obligations.</li>
+                <li><strong>Legal Compliance:</strong> When required by law, court order, or regulatory authorities such as the National Privacy Commission.</li>
+            </ul>
+        </section>
+
+        <section class="legal-section" id="security">
+            <h2>6. Data Security &amp; Retention</h2>
+            <p>
+                We implement organizational, physical, and technical safeguards—including encrypted HTTPS transport, hashed credentials, role-based access controls, and token-based session authentication—to protect your data against unauthorized access, alteration, or loss. We retain data only while your account is active or as needed to fulfill legal and regulatory obligations.
+            </p>
+        </section>
+
+        <section class="legal-section" id="rights">
+            <h2>7. Your Privacy Rights</h2>
+            <p>You may exercise the following rights at any time through your Account Settings or by contacting us:</p>
+            <div class="rights-grid">
+                <div class="right-item">
+                    <strong>Right to Access &amp; Portability</strong>
+                    <span>Request a copy of the personal and company data we hold about you in a structured format.</span>
+                </div>
+                <div class="right-item">
+                    <strong>Right to Rectification</strong>
+                    <span>Update or correct inaccurate profile, contact, or organization details directly in your dashboard.</span>
+                </div>
+                <div class="right-item">
+                    <strong>Right to Erasure &amp; Withdrawal</strong>
+                    <span>Unsubscribe from marketing communications or request deletion of your account and associated records.</span>
+                </div>
+                <div class="right-item">
+                    <strong>Right to Object &amp; Redress</strong>
+                    <span>Object to specific processing activities or lodge a concern with our Data Protection Officer or the NPC.</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="legal-section" id="contact">
+            <h2>8. Contact Our Privacy Team</h2>
+            <p>
+                If you have questions about this Privacy Policy, our <a href="collection-notice.html">Data Collection Notice</a>, or how your data is handled, contact our Data Protection Officer at <a href="mailto:privacy@equiwork.ph">privacy@equiwork.ph</a> or <a href="mailto:hr@equiwork.ph">hr@equiwork.ph</a>.
+            </p>
+        </section>
+
+        <footer class="legal-footer">
+            <span class="footer-note">EquiWork Philippines &bull; Metro Manila, Philippines</span>
+            <button type="button" class="btn-primary" id="footerBackBtn">Back to Registration</button>
+        </footer>
+
+    </main>
+
+</div>
+
+<script>
+function goBackToFlow() {
+    if (window.history.length > 1 && document.referrer) {
+        window.history.back();
+    } else {
+        window.location.href = "registerEmployer.html";
+    }
+}
+
+document.getElementById("backBtn").addEventListener("click", goBackToFlow);
+document.getElementById("footerBackBtn").addEventListener("click", goBackToFlow);
+</script>
+
+</body>
+</html>

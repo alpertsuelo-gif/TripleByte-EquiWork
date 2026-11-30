@@ -1,0 +1,161 @@
+package com.equiowork.backend.employerlanding;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import com.equiowork.backend.employerlanding.model.ApplicationStatus;
+import com.equiowork.backend.employerlanding.model.JobApplication;
+import com.equiowork.backend.employerlanding.model.JobPosting;
+import com.equiowork.backend.employerlanding.model.JobStatus;
+import com.equiowork.backend.employerlanding.model.PayPeriod;
+import com.equiowork.backend.employerlanding.repository.JobApplicationRepository;
+import com.equiowork.backend.employerlanding.repository.JobPostingRepository;
+import com.equiowork.backend.employerlanding.service.JobApplicationService;
+import com.equiowork.backend.employerlanding.service.WageGuidelineService;
+import com.equiowork.backend.employerlanding.dto.ApplicantStatusRequest;
+import com.equiowork.backend.model.Company;
+import com.equiowork.backend.model.Employee;
+import com.equiowork.backend.model.Employer;
+import com.equiowork.backend.repository.AccountRepository;
+import com.equiowork.backend.repository.CompanyRepository;
+
+@SpringBootTest
+@Transactional
+class EmployerFeatureIntegrationTest {
+
+    @Autowired
+    private WageGuidelineService wageGuidelineService;
+
+    @Autowired
+    private JobApplicationService jobApplicationService;
+
+    @Autowired
+    private JobPostingRepository jobRepository;
+
+    @Autowired
+    private JobApplicationRepository applicationRepository;
+
+    @Autowired
+    private AccountRepository accountRepository;
+
+    @Autowired
+    private CompanyRepository companyRepository;
+
+    @Test
+    void seededWageGuidelinesAllowAtMinimumAndRejectBelowMinimum() {
+        var eligible = wageGuidelineService.check(
+            "Construction & Trades", new BigDecimal("560.00"), "PHP", PayPeriod.DAILY
+        );
+        var belowMinimum = wageGuidelineService.check(
+            "Construction & Trades", new BigDecimal("559.99"), "PHP", PayPeriod.DAILY
+        );
+
+        assertTrue(eligible.eligible());
+        assertEquals(1, eligible.guidelineVersion());
+        assertFalse(belowMinimum.eligible());
+        assertTrue(belowMinimum.message().contains("560.00"));
+    }
+
+    @Test
+    void employerCannotAcceptALaterPendingApplicantFirst() {
+        Fixture fixture = createFixture("fcfs-reject");
+        ResponseStatusException outOfOrder = assertThrows(
+            ResponseStatusException.class,
+            () -> jobApplicationService.updateStatus(
+                fixture.employer().getId(),
+                fixture.job().getId(),
+                fixture.secondApplication().getId(),
+                new ApplicantStatusRequest(ApplicationStatus.ACCEPTED)
+            )
+        );
+        assertEquals(HttpStatus.CONFLICT, outOfOrder.getStatusCode());
+    }
+
+    @Test
+    void employerCanAcceptTheEarliestPendingApplicant() {
+        Fixture fixture = createFixture("fcfs-accept");
+        var accepted = jobApplicationService.updateStatus(
+            fixture.employer().getId(),
+            fixture.job().getId(),
+            fixture.firstApplication().getId(),
+            new ApplicantStatusRequest(ApplicationStatus.ACCEPTED)
+        );
+
+        assertEquals(ApplicationStatus.ACCEPTED, accepted.status());
+        assertEquals(new BigDecimal("560.00"), accepted.agreedPayAmount());
+    }
+
+    private Fixture createFixture(String prefix) {
+        Employer employer = new Employer();
+        employer.setEmail(prefix + "-employer@example.test");
+        employer.setPasswordHash("test-password-hash");
+        Employer savedEmployer = (Employer) accountRepository.save(employer);
+
+        Company company = new Company();
+        company.setName(prefix + " test company");
+        company.setOwner(savedEmployer);
+        Company savedCompany = companyRepository.save(company);
+
+        JobPosting job = new JobPosting();
+        job.setCompany(savedCompany);
+        job.setTitle("Test task");
+        job.setLocation("Batangas City");
+        job.setPayAmount(new BigDecimal("560.00"));
+        job.setCurrency("PHP");
+        job.setPayPeriod(PayPeriod.DAILY);
+        job.setWorkType("Daily");
+        job.setClassification("Construction & Trades");
+        job.setDescription("Integration test task");
+        job.setStatus(JobStatus.ACTIVE);
+        job.setPostedAt(Instant.now());
+        job.setWageGuidelineVersion(1);
+        JobPosting savedJob = jobRepository.save(job);
+
+        Employee first = employee(prefix + "-first@example.test");
+        Employee second = employee(prefix + "-second@example.test");
+        JobApplication firstApplication = application(savedJob, first, Instant.now().minusSeconds(120));
+        JobApplication secondApplication = application(savedJob, second, Instant.now().minusSeconds(60));
+        JobApplication savedFirstApplication = applicationRepository.save(firstApplication);
+        JobApplication savedSecondApplication = applicationRepository.save(secondApplication);
+        return new Fixture(savedEmployer, savedJob, savedFirstApplication, savedSecondApplication);
+    }
+
+    private Employee employee(String email) {
+        Employee employee = new Employee();
+        employee.setEmail(email);
+        employee.setPasswordHash("test-password-hash");
+        employee.setFirstName("Test");
+        employee.setLastName("Worker");
+        return (Employee) accountRepository.save(employee);
+    }
+
+    private JobApplication application(JobPosting job, Employee employee, Instant appliedAt) {
+        JobApplication application = new JobApplication();
+        application.setJobPosting(job);
+        application.setEmployee(employee);
+        application.setAppliedAt(appliedAt);
+        application.setStatus(ApplicationStatus.PENDING);
+        application.setNote("Available for the task");
+        return application;
+    }
+
+    private record Fixture(
+        Employer employer,
+        JobPosting job,
+        JobApplication firstApplication,
+        JobApplication secondApplication
+    ) {
+    }
+}
