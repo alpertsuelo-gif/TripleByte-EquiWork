@@ -106,11 +106,35 @@ Maintains records of job postings, applications, applicant statuses, and agreed 
 
 ## 7. OOP Concepts Demonstrated
 
-This section will describe the Object-Oriented Programming concepts implemented in EquiWork.
+The employee jobs, settings, and profile backend uses these concepts where they fit the work:
+
+| OOP concept | How it is used |
+|---|---|
+| **Classes and Objects** | `Employee`, `EmployeeSettings`, `JobPosting`, and `JobApplication` are classes. The services create and use their objects to represent an employee's profile and preferences, job listings, and applications. |
+| **Methods** | Controller methods handle HTTP operations; service methods search jobs, update profiles and settings, save jobs, and apply or cancel applications. Entity accessors expose and update individual values. |
+| **Encapsulation** | Entity and DTO state is stored in private fields and accessed through getters and setters. Service methods validate requests and control repository persistence. |
+| **Inheritance** | `Employee` and `Employer` extend the abstract `Account` class and reuse its shared identity and account fields. |
+| **Polymorphism** | `Employee` and `Employer` override `Account` role and dashboard methods. Controllers depend on `EmployeeWorkspaceService` and `JobService` interfaces, whose default service classes provide the implementations. |
+| **Abstraction** | `Account` defines common account behavior without being instantiated directly. The workspace and job service interfaces describe operations without coupling controllers to their implementation details. |
+| **Exception Handling** | Request validation errors and known account errors are handled in `GlobalExceptionHandler`. Job and employee services raise `ResponseStatusException` for missing resources, forbidden roles, duplicate applications, and invalid state changes; the handler returns an appropriate HTTP status and message. |
+| **Arrays/Data Handling** | The backend handles collections such as employee skills and preferred locations with Java `List`/`ArrayList`, and returns lists of jobs, saved jobs, and applications. These collections are persisted through JPA element collections or repositories. |
 
 ## 8. Instructions for Running the Program
 
-Instructions for setting up the project, configuring the required dependencies, and running the application will be provided here.
+From the repository root, start the backend with `cd backend` followed by `.\mvnw.cmd spring-boot:run` on Windows (or `./mvnw spring-boot:run` on macOS/Linux). The API listens on `http://localhost:8080`.
+
+Sign in through `Frontend/signIn.html` to receive a JWT. The employee pages send that token as a Bearer token to these endpoints:
+
+| Page / feature | API |
+|---|---|
+| Employee profile | `GET` and `PUT /api/employee/profile` |
+| Employee settings | `GET` and `PUT /api/employee/settings` |
+| Browse and filter jobs | `GET /api/jobs` (optional `keyword`, `location`, `category`, `employmentType`, and `minPay` query parameters) |
+| Create a job posting (employers) | `POST /api/jobs` |
+| Saved jobs | `GET /api/employee/saved-jobs`; `POST` or `DELETE /api/employee/saved-jobs/{jobId}` |
+| Job applications | `GET /api/employee/applications`; `POST` or `DELETE /api/employee/applications/{jobId}` |
+
+The current backend uses an in-memory H2 database, so data is cleared when the backend process stops. On a new empty catalog, four sample job listings are inserted to populate the existing employee job browser.
 
 ## 9. Sample Screenshots
 

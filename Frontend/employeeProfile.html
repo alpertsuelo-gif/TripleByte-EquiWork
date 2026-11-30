@@ -711,7 +711,7 @@
                             onerror="this.onerror=null;this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2218%22 height=%2218%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23292313%22 stroke-width=%222%22><circle cx=%2212%22 cy=%2212%22 r=%223%22/><path d=%22M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z%22/></svg>';">
                     </a>
 
-                    <a href="signIn.html" class="icon-link danger" title="Sign Out" aria-label="Sign Out">
+                    <a href="signIn.html" id="signOutLink" class="icon-link danger" title="Sign Out" aria-label="Sign Out">
                         <img src="assets/signout-icon.png" alt="Sign Out" class="nav-icon-img"
                             onerror="this.onerror=null;this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2218%22 height=%2218%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23dc2626%22 stroke-width=%222%22><path d=%22M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4%22/><polyline points=%2216 17 21 12 16 7%22/><line x1=%2221%22 y1=%2212%22 x2=%229%22 y2=%2212%22/></svg>';">
                     </a>
@@ -854,19 +854,62 @@
             "Laundry & Ironing"
         ];
 
-        let skills = JSON.parse(localStorage.getItem("equiwork_worker_skills") || "null") || [...DEFAULT_SKILLS];
+        let skills = [...DEFAULT_SKILLS];
 
         function showToast(msg) {
             const container = document.getElementById("toastContainer");
-            container.innerHTML = `<div class="glass-toast">${msg}</div>`;
+            const toast = document.createElement("div");
+            toast.className = "glass-toast";
+            toast.textContent = msg;
+            container.replaceChildren(toast);
             setTimeout(() => { container.innerHTML = ""; }, 2800);
+        }
+
+        async function employeeApi(path, options = {}) {
+            const token = localStorage.getItem("equiwork_jwt");
+            if (!token) throw new Error("Please sign in before editing your employee profile.");
+            const response = await fetch(`http://localhost:8080/api/employee${path}`, {
+                ...options,
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`,
+                    ...(options.headers || {})
+                }
+            });
+            const body = response.status === 204 ? null : await response.json();
+            if (!response.ok) throw new Error(body?.message || "The profile request failed.");
+            return body;
+        }
+
+        function populateProfile(profile) {
+            document.getElementById("fullNameInput").value =
+                [profile.firstName, profile.lastName].filter(Boolean).join(" ");
+            document.getElementById("phoneInput").value = profile.mobileNumber || "";
+            document.getElementById("cityInput").value = profile.profileLocation || "";
+            document.getElementById("expectedRateInput").value = profile.expectedSalary || "";
+            document.getElementById("bioInput").value = profile.bio || "";
+            document.getElementById("availabilityToggle").checked = profile.available;
+            skills = profile.skills || [];
+            updateProfileSummary(profile.firstName, profile.lastName, profile.profileLocation);
+            renderSkills();
+        }
+
+        function updateProfileSummary(firstName, lastName, location) {
+            const name = [firstName, lastName].filter(Boolean).join(" ") || "Employee";
+            document.getElementById("displayWorkerName").textContent = name;
+            document.getElementById("displayWorkerLocation").textContent =
+                `${location || "Location not set"} • Odd Job Worker`;
+            document.getElementById("avatarInitials").textContent = name
+                .split(/\s+/).map(part => part[0]).slice(0, 2).join("").toUpperCase();
         }
 
         function renderSkills() {
             const wrap = document.getElementById("skillsWrap");
             wrap.innerHTML = skills.map((s, idx) => `
                 <span class="skill-tag">
-                    ${s}
+                    ${s.replace(/[&<>"']/g, char => ({
+                        "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+                    })[char])}
                     <button type="button" class="skill-remove" data-idx="${idx}" title="Remove skill">×</button>
                 </span>
             `).join("");
@@ -890,21 +933,32 @@
             input.value = "";
         });
 
-        document.getElementById("saveProfileBtn").addEventListener("click", () => {
-            const name = document.getElementById("fullNameInput").value.trim() || "Juan Dela Cruz";
-            const city = document.getElementById("cityInput").value.trim() || "Batangas City";
-
-            document.getElementById("displayWorkerName").textContent = name;
-            document.getElementById("displayWorkerLocation").textContent = `${city} • Odd Job Worker`;
-            document.getElementById("avatarInitials").textContent = name
-                .split(/\s+/)
-                .map(w => w[0])
-                .slice(0, 2)
-                .join("")
-                .toUpperCase();
-
-            localStorage.setItem("equiwork_worker_skills", JSON.stringify(skills));
-            showToast("Worker profile and skills saved!");
+        document.getElementById("saveProfileBtn").addEventListener("click", async () => {
+            const fullName = document.getElementById("fullNameInput").value.trim().split(/\s+/);
+            if (fullName.length < 2) {
+                showToast("Enter both your first and last name.");
+                return;
+            }
+            const payload = {
+                firstName: fullName.shift(),
+                lastName: fullName.join(" "),
+                mobileNumber: document.getElementById("phoneInput").value.trim(),
+                profileLocation: document.getElementById("cityInput").value.trim(),
+                expectedSalary: document.getElementById("expectedRateInput").value.trim(),
+                bio: document.getElementById("bioInput").value.trim(),
+                skills,
+                available: document.getElementById("availabilityToggle").checked
+            };
+            try {
+                const profile = await employeeApi("/profile", {
+                    method: "PUT",
+                    body: JSON.stringify(payload)
+                });
+                populateProfile(profile);
+                showToast("Worker profile and skills saved.");
+            } catch (error) {
+                showToast(error.message);
+            }
         });
 
         function closeAllDropdowns(except) {
@@ -962,7 +1016,17 @@
             if (!e.target.closest(".dd")) closeAllDropdowns(null);
         });
 
+        document.getElementById("signOutLink").addEventListener("click", () => {
+            localStorage.removeItem("equiwork_jwt");
+            localStorage.removeItem("equiwork_user");
+        });
+
         renderSkills();
+        if (localStorage.getItem("equiwork_jwt")) {
+            employeeApi("/profile")
+                .then(populateProfile)
+                .catch(error => showToast(error.message));
+        }
     </script>
 
 </body>

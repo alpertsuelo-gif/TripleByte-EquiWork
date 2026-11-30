@@ -19,9 +19,15 @@ public class Employee extends Account {
 
     private String profileLocation;
     private String profileVisibility;
+    private String mobileNumber;
+    private String bio;
+    private boolean available = true;
 
     @ElementCollection
     private List<String> workRoles;
+
+    @ElementCollection
+    private List<String> skills;
 
     private String resumeFileName;
 
@@ -53,8 +59,20 @@ public class Employee extends Account {
     public String getProfileVisibility() { return profileVisibility; }
     public void setProfileVisibility(String profileVisibility) { this.profileVisibility = profileVisibility; }
 
+    public String getMobileNumber() { return mobileNumber; }
+    public void setMobileNumber(String mobileNumber) { this.mobileNumber = mobileNumber; }
+
+    public String getBio() { return bio; }
+    public void setBio(String bio) { this.bio = bio; }
+
+    public boolean isAvailable() { return available; }
+    public void setAvailable(boolean available) { this.available = available; }
+
     public List<String> getWorkRoles() { return workRoles; }
     public void setWorkRoles(List<String> workRoles) { this.workRoles = workRoles; }
+
+    public List<String> getSkills() { return skills; }
+    public void setSkills(List<String> skills) { this.skills = skills; }
 
     public String getResumeFileName() { return resumeFileName; }
     public void setResumeFileName(String resumeFileName) { this.resumeFileName = resumeFileName; }
