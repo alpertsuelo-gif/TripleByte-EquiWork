@@ -51,8 +51,13 @@ public class AuthController {
             Account account = accountOpt.get();
             // POLYMORPHISM: same call, different result depending on actual subclass
             String token = JwtUtil.generateToken(account.getId(), account.getEmail(), account.getRoleName());
+            Company company = account instanceof Employer
+                ? companyRepository.findByOwner_Id(account.getId()).orElse(null)
+                : null;
             return ResponseEntity.ok(
-                new LoginResponse("Login successful.", account.getId(), account.getEmail(), account.getRoleName(), token)
+                new LoginResponse("Login successful.", account.getId(), account.getEmail(), account.getRoleName(),
+                    account.getFirstName(), account.getLastName(),
+                    company == null ? null : company.getId(), company == null ? null : company.getName(), token)
             );
         }
 
@@ -80,7 +85,8 @@ public class AuthController {
         String token = JwtUtil.generateToken(employer.getId(), employer.getEmail(), employer.getRoleName());
 
         return ResponseEntity.ok(
-            new RegisterResponse(token, employer.getId(), employer.getEmail(), employer.getRoleName(), "Registered successfully.")
+            new RegisterResponse(token, employer.getId(), employer.getEmail(), employer.getRoleName(),
+                employer.getFirstName(), employer.getLastName(), null, null, "Registered successfully.")
         );
     }
 
@@ -121,7 +127,8 @@ public class AuthController {
 
         String newToken = JwtUtil.generateToken(employer.getId(), employer.getEmail(), employer.getRoleName());
 
-        return ResponseEntity.ok(new CompanySetupResponse(newToken, employer.getId(), company.getId()));
+        return ResponseEntity.ok(new CompanySetupResponse(newToken, employer.getId(), company.getId(),
+            employer.getEmail(), employer.getRoleName(), employer.getFirstName(), employer.getLastName(), company.getName()));
     }
 
     @PostMapping("/register/employee")
@@ -155,7 +162,8 @@ public class AuthController {
         String token = JwtUtil.generateToken(employee.getId(), employee.getEmail(), employee.getRoleName());
 
         return ResponseEntity.ok(
-            new RegisterResponse(token, employee.getId(), employee.getEmail(), employee.getRoleName(), "Registered successfully.")
+            new RegisterResponse(token, employee.getId(), employee.getEmail(), employee.getRoleName(),
+                employee.getFirstName(), employee.getLastName(), null, null, "Registered successfully.")
         );
     }
 

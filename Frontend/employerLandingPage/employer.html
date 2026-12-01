@@ -111,10 +111,10 @@
 
         <div class="sidebar__foot">
           <div class="sidebar__profile" title="Employer Account">
-            <span class="sidebar__profile-avatar" aria-hidden="true">EA</span>
+            <span class="sidebar__profile-avatar" id="sidebarProfileAvatar" aria-hidden="true">EW</span>
             <div class="sidebar__profile-info">
-              <span class="sidebar__profile-name">EquiWork HR</span>
-              <span class="sidebar__profile-role">Verified Employer</span>
+              <span class="sidebar__profile-name" id="sidebarProfileName">Employer</span>
+              <span class="sidebar__profile-role" id="sidebarProfileEmail">Email unavailable</span>
             </div>
           </div>
         </div>
@@ -173,8 +173,8 @@
                     </svg>
                   </span>
                   <span class="account__info">
-                    <span class="account__name">Employer</span>
-                    <span class="account__role">employer@equiwork.local</span>
+                    <span class="account__name" id="accountName">Employer</span>
+                    <span class="account__role" id="accountEmail">Email unavailable</span>
                   </span>
                   <svg
                     class="account__chev"
@@ -196,6 +196,8 @@
             </div>
           </div>
         </header>
+
+        <div class="dashboard-message" id="dashboardMessage" role="alert" aria-live="assertive" hidden></div>
 
         <div class="workspace-content" id="job-postings">
           <form class="search" id="searchForm" autocomplete="off">
@@ -359,7 +361,7 @@
           </div>
 
           <!-- FIRST-TIME / EMPTY STATE ADD JOB BANNER -->
-          <section class="empty-add-job glass-panel" id="emptyStateBanner">
+          <section class="empty-add-job glass-panel" id="emptyStateBanner" hidden>
             <div class="empty-icon">+</div>
             <h2>Post your first job opening</h2>
             <p>
@@ -494,6 +496,7 @@
               placeholder="Describe tasks, schedule, and required tools or experience..."
             ></textarea>
           </label>
+          <p class="job-form-feedback" id="jobFormFeedback" role="status" aria-live="polite" hidden></p>
           <p class="wage-guideline-disclaimer">
             Pay is checked against sample EquiWork guidelines for demonstration
             only; these are not official wage determinations.

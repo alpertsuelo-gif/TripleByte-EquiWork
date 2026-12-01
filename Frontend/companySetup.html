@@ -698,31 +698,38 @@ form.addEventListener("submit", async function(e) {
         }
 
         if (!response.ok) {
-            showBannerError(data.message || `Company setup failed (${response.status}). Please try again.`);
+            showBannerError(data.message || data.detail || `Company setup failed (${response.status}). Please try again.`);
             createAccountBtn.disabled = false;
             createAccountBtn.textContent = "Create Account";
             return;
         }
 
-        if (data.token) {
-            localStorage.setItem("equiwork_jwt", data.token);
+        if (!data.token) {
+            showBannerError("Company setup completed without a refreshed sign-in token. Please sign in again.");
+            createAccountBtn.disabled = false;
+            createAccountBtn.textContent = "Create Account";
+            return;
         }
 
+        localStorage.setItem("equiwork_jwt", data.token);
         localStorage.setItem("equiwork_user", JSON.stringify({
             userId: data.userId ?? onboardingState.userId ?? null,
-            email: passedEmail,
-            role: "EMPLOYER",
+            email: data.email || passedEmail,
+            role: data.role || onboardingState.role || "EMPLOYER",
+            firstName: data.firstName || firstName,
+            lastName: data.lastName || lastName,
+            name: data.name || [data.firstName || firstName, data.lastName || lastName].filter(Boolean).join(" "),
             companyId: data.companyId ?? null,
-            companyName,
-            firstName,
-            lastName
+            companyName: data.companyName || companyName
         }));
 
         sessionStorage.removeItem(ONBOARDING_STORAGE_KEY);
         window.location.href = "employerLandingPage/employer.html";
     } catch (err) {
         console.error("Company setup error:", err);
-        showBannerError("Could not reach the server at " + API_CONFIG.BASE_URL + ". Is the backend running?");
+        showBannerError(err instanceof TypeError
+            ? `Could not connect to ${API_CONFIG.BASE_URL}. Check that the backend is running and that its CORS settings allow this page.`
+            : err instanceof Error ? err.message : "Company setup could not be completed.");
         createAccountBtn.disabled = false;
         createAccountBtn.textContent = "Create Account";
     }

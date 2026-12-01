@@ -307,6 +307,16 @@ body {
     text-decoration: underline;
 }
 
+.login-message {
+    padding: 10px 12px;
+    border: 1px solid rgba(185, 28, 28, 0.3);
+    border-radius: 10px;
+    background: rgba(254, 226, 226, 0.8);
+    color: #991b1b;
+    font-size: 13px;
+    line-height: 1.45;
+}
+
 /* RESPONSIVE */
 @media (max-width: 700px) {
     body {
@@ -354,10 +364,12 @@ body {
     </div>
 
     <form class="login-form" id="loginForm">
+        <div class="login-message" id="loginMessage" role="alert" aria-live="assertive" hidden></div>
 
         <div class="input-group">
             <input
                 type="email"
+                id="emailInput"
                 class="login-input"
                 placeholder="Email address"
                 autocomplete="email"
@@ -423,60 +435,120 @@ body {
 // Password visibility toggle
 const toggleBtn = document.getElementById("togglePassword");
 const passwordInput = document.getElementById("passwordInput");
+const emailInput = document.getElementById("emailInput");
+const loginForm = document.getElementById("loginForm");
+const loginMessage = document.getElementById("loginMessage");
+const loginButton = loginForm?.querySelector('button[type="submit"]');
+const API_BASE_URL = window.EQUIWORK_API_BASE || "http://localhost:8080/api/auth";
 
-toggleBtn.addEventListener("click", () => {
+function showLoginMessage(message) {
+    if (!loginMessage) return;
+    loginMessage.textContent = message;
+    loginMessage.hidden = false;
+}
+
+function readResponsePayload(response) {
+    return response.text().then(text => {
+        if (!text) return {};
+        try {
+            return JSON.parse(text);
+        } catch {
+            return { message: text };
+        }
+    });
+}
+
+function responseErrorMessage(data, fallback) {
+    if (typeof data === "string") return data;
+    const errors = Array.isArray(data?.errors)
+        ? data.errors.map(error => typeof error === "string"
+            ? error
+            : `${error.field || "Request"}: ${error.defaultMessage || error.message || "Invalid value"}`).join(", ")
+        : "";
+    return data?.message || data?.detail || errors || fallback;
+}
+
+const signInReason = new URLSearchParams(window.location.search).get("reason");
+if (signInReason === "session") {
+    showLoginMessage("Please sign in to access your employer dashboard.");
+} else if (signInReason === "expired") {
+    showLoginMessage("Your session has expired. Please sign in again.");
+}
+
+toggleBtn?.addEventListener("click", () => {
     const isPassword = passwordInput.type === "password";
     passwordInput.type = isPassword ? "text" : "password";
     toggleBtn.setAttribute("aria-label", isPassword ? "Hide password" : "Show password");
 });
 
 // Form handler — calls the backend and redirects based on account role
-document.getElementById("loginForm").addEventListener("submit", async function(e) {
+loginForm?.addEventListener("submit", async function(e) {
     e.preventDefault();
 
-    const email = document.querySelector('input[type="email"]').value;
-    const password = passwordInput.value;
+    if (loginMessage) loginMessage.hidden = true;
+    const email = emailInput?.value.trim() || "";
+    const password = passwordInput?.value || "";
+    if (!email || !password) {
+        showLoginMessage("Enter your email address and password.");
+        return;
+    }
+
+    if (loginButton) {
+        loginButton.disabled = true;
+        loginButton.textContent = "SIGNING IN...";
+    }
 
     try {
-        const response = await fetch("http://localhost:8080/api/auth/login", {
+        const response = await fetch(`${API_BASE_URL}/login`, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", "Accept": "application/json" },
             body: JSON.stringify({ email, password })
         });
+        const data = await readResponsePayload(response);
 
-        if (response.ok) {
-            const data = await response.json();
-            if (!data.token) {
-                throw new Error("The server did not return a sign-in token.");
-            }
-            localStorage.setItem("equiwork_jwt", data.token);
-            localStorage.setItem("equiwork_user", JSON.stringify({
-                userId: data.userId,
-                email: data.email,
-                role: data.role
-            }));
-
-            if (data.role === "EMPLOYER") {
-                window.location.href = "employerLandingPage/employer.html";
-            } else if (data.role === "EMPLOYEE") {
-                window.location.href = "employeeJobs.html";
-            } else {
-                alert("Logged in, but unknown role: " + data.role);
-            }
-        } else {
-            const contentType = response.headers.get("content-type") || "";
-            const error = contentType.includes("application/json")
-                ? await response.json()
-                : { message: await response.text() };
-            alert("Login failed: " + (error.message || error.detail || "Invalid credentials."));
+        if (!response.ok) {
+            throw new Error(responseErrorMessage(data, `Sign-in failed (${response.status}). Check your credentials.`));
         }
+
+        if (!data.token) throw new Error("The server did not return a sign-in token.");
+        const role = String(data.role || "").toUpperCase();
+        if (role !== "EMPLOYER" && role !== "EMPLOYEE") {
+            throw new Error(`The server returned an unsupported account role: ${data.role || "missing"}.`);
+        }
+
+        const savedEmail = data.email || email;
+        const firstName = data.firstName || "";
+        const lastName = data.lastName || "";
+        localStorage.setItem("equiwork_jwt", data.token);
+        localStorage.setItem("equiwork_user", JSON.stringify({
+            userId: data.userId ?? null,
+            email: savedEmail,
+            role,
+            firstName,
+            lastName,
+            name: data.name || [firstName, lastName].filter(Boolean).join(" "),
+            companyId: data.companyId ?? null,
+            companyName: data.companyName || ""
+        }));
+
+        window.location.href = role === "EMPLOYER"
+            ? "employerLandingPage/employer.html"
+            : "employeeJobs.html";
     } catch (err) {
-        alert(err instanceof Error ? err.message : "Could not reach the server. Is it running?");
+        const message = err instanceof TypeError
+            ? `Could not connect to ${API_BASE_URL}. Check that the backend is running and that its CORS settings allow this page.`
+            : err instanceof Error ? err.message : "The sign-in request could not be completed.";
+        showLoginMessage(message);
         console.error(err);
+    } finally {
+        if (loginButton) {
+            loginButton.disabled = false;
+            loginButton.textContent = "SIGN IN";
+        }
     }
 });
 
-document.getElementById("googleLogin").addEventListener("click", function() {
+document.getElementById("googleLogin")?.addEventListener("click", function() {
     console.log("Google authentication requested");
 });
 </script>

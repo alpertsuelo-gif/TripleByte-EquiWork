@@ -67,6 +67,8 @@
 
     <!-- MAIN CONTENT -->
     <main class="profile-main">
+      <div class="profile-message" id="profileMessage" role="status" aria-live="polite" hidden></div>
+
       <!-- HERO PROFILE CARD -->
       <section class="hero-card">
         <div class="hero-banner" aria-hidden="true"></div>
@@ -162,16 +164,16 @@
             </div>
             <div class="stats-row">
               <div class="stat-box">
-                <strong>4</strong>
+                <strong id="activePostingsCount">—</strong>
                 <span>Active Postings</span>
               </div>
               <div class="stat-box">
-                <strong>28</strong>
-                <span>Applicants Reviewed</span>
+                <strong id="applicantsCount">—</strong>
+                <span>Accepted Applicants</span>
               </div>
               <div class="stat-box">
-                <strong>94%</strong>
-                <span>Response Rate</span>
+                <strong id="responseRateCount">—</strong>
+                <span>Acceptance Rate</span>
               </div>
             </div>
           </section>
@@ -258,12 +260,24 @@
             <input type="email" id="editEmail" required />
           </div>
           <div class="field">
+            <label for="editAreaCode">Area Code</label>
+            <input type="text" id="editAreaCode" />
+          </div>
+          <div class="field">
             <label for="editPhone">Phone Number</label>
             <input type="tel" id="editPhone" />
           </div>
           <div class="field">
             <label for="editCompanyName">Company Name</label>
             <input type="text" id="editCompanyName" />
+          </div>
+          <div class="field">
+            <label for="editIndustry">Industry</label>
+            <input type="text" id="editIndustry" />
+          </div>
+          <div class="field">
+            <label for="editCountry">Country</label>
+            <input type="text" id="editCountry" />
           </div>
           <div class="field">
             <label for="editLocation">Location</label>
@@ -281,6 +295,17 @@
           <div class="field">
             <label for="editWebsite">Website</label>
             <input type="url" id="editWebsite" placeholder="https://example.com" />
+          </div>
+          <div class="field">
+            <label for="editTimezone">Timezone</label>
+            <input type="text" id="editTimezone" />
+          </div>
+          <div class="field">
+            <label for="editVisibility">Profile Visibility</label>
+            <select id="editVisibility">
+              <option value="true">Public</option>
+              <option value="false">Private</option>
+            </select>
           </div>
           <div class="field field--full">
             <label for="editBio">About / Bio</label>

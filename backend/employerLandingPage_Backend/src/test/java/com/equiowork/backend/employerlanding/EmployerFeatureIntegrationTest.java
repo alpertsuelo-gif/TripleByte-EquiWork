@@ -23,8 +23,10 @@ import com.equiowork.backend.employerlanding.model.PayPeriod;
 import com.equiowork.backend.employerlanding.repository.JobApplicationRepository;
 import com.equiowork.backend.employerlanding.repository.JobPostingRepository;
 import com.equiowork.backend.employerlanding.service.JobApplicationService;
+import com.equiowork.backend.employerlanding.service.EmployerProfileService;
 import com.equiowork.backend.employerlanding.service.WageGuidelineService;
 import com.equiowork.backend.employerlanding.dto.ApplicantStatusRequest;
+import com.equiowork.backend.employerlanding.dto.EmployerProfileRequest;
 import com.equiowork.backend.model.Company;
 import com.equiowork.backend.model.Employee;
 import com.equiowork.backend.model.Employer;
@@ -40,6 +42,9 @@ class EmployerFeatureIntegrationTest {
 
     @Autowired
     private JobApplicationService jobApplicationService;
+
+    @Autowired
+    private EmployerProfileService employerProfileService;
 
     @Autowired
     private JobPostingRepository jobRepository;
@@ -95,6 +100,53 @@ class EmployerFeatureIntegrationTest {
 
         assertEquals(ApplicationStatus.ACCEPTED, accepted.status());
         assertEquals(new BigDecimal("560.00"), accepted.agreedPayAmount());
+    }
+
+    @Test
+    void employerProfileCanLoadAndPersistAccountAndCompanyDetails() {
+        Employer employer = new Employer();
+        employer.setEmail("profile-employer@example.test");
+        employer.setPasswordHash("test-password-hash");
+        employer.setFirstName("Taylor");
+        employer.setLastName("Employer");
+        Employer savedEmployer = (Employer) accountRepository.save(employer);
+
+        Company company = new Company();
+        company.setName("Original Company");
+        company.setOwner(savedEmployer);
+        Company savedCompany = companyRepository.save(company);
+
+        var initial = employerProfileService.getProfile(savedEmployer.getId());
+        assertEquals(savedEmployer.getEmail(), initial.email());
+        assertEquals(savedCompany.getName(), initial.companyName());
+
+        var updated = employerProfileService.updateProfile(
+            savedEmployer.getId(),
+            new EmployerProfileRequest(
+                "taylor.updated@example.test",
+                "Taylor",
+                "Employer",
+                "Hiring Manager",
+                "Updated Company",
+                "Philippines",
+                "+63",
+                "9170000000",
+                "Construction",
+                "Batangas",
+                "11–50 employees",
+                "https://example.test",
+                "A fair hiring team.",
+                "Asia/Manila",
+                true
+            )
+        );
+
+        assertEquals("taylor.updated@example.test", updated.email());
+        assertEquals("Taylor Employer", updated.name());
+        assertEquals("Updated Company", updated.companyName());
+        assertEquals("+63 9170000000", updated.fullPhoneNumber());
+        assertEquals("Batangas", updated.companyLocation());
+        assertTrue(updated.token() != null && !updated.token().isBlank());
     }
 
     private Fixture createFixture(String prefix) {

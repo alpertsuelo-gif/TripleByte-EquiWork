@@ -663,28 +663,52 @@ form.addEventListener("submit", async function(e) {
         }
 
         if (!response.ok) {
-            showBannerError(data.message || `Registration failed (${response.status}). Please check your details.`);
+            const details = Array.isArray(data.errors)
+                ? data.errors.map(error => typeof error === "string"
+                    ? error
+                    : `${error.field || "Request"}: ${error.defaultMessage || error.message || "Invalid value"}`).join(", ")
+                : "";
+            showBannerError(data.message || data.detail || details || `Registration failed (${response.status}). Please check your details.`);
             registerBtn.disabled = false;
             registerBtn.textContent = "Register new account";
             return;
         }
 
-        if (data.token) {
-            localStorage.setItem("equiwork_jwt", data.token);
+        if (!data.token) {
+            showBannerError("Registration completed without a sign-in token. Please try signing in.");
+            registerBtn.disabled = false;
+            registerBtn.textContent = "Register new account";
+            return;
         }
+
+        const registeredEmail = data.email || email;
+        const firstName = data.firstName || "";
+        const lastName = data.lastName || "";
+        const user = {
+            userId: data.userId ?? null,
+            email: registeredEmail,
+            role: data.role || "EMPLOYER",
+            firstName,
+            lastName,
+            name: data.name || [firstName, lastName].filter(Boolean).join(" "),
+            companyId: data.companyId ?? null,
+            companyName: data.companyName || ""
+        };
+        localStorage.setItem("equiwork_jwt", data.token);
+        localStorage.setItem("equiwork_user", JSON.stringify(user));
 
         sessionStorage.setItem(ONBOARDING_STORAGE_KEY, JSON.stringify({
             ...priorOnboarding,
-            userId: data.userId ?? null,
-            email: data.email || email,
-            role: data.role || "EMPLOYER",
-            token: data.token || null
+            ...user,
+            token: data.token
         }));
 
-        window.location.href = `companySetup.html?email=${encodeURIComponent(data.email || email)}`;
+        window.location.href = `companySetup.html?email=${encodeURIComponent(registeredEmail)}`;
     } catch (err) {
         console.error("Employer registration error:", err);
-        showBannerError("Could not reach the server at " + API_CONFIG.BASE_URL + ". Is the backend running?");
+        showBannerError(err instanceof TypeError
+            ? `Could not connect to ${API_CONFIG.BASE_URL}. Check that the backend is running and that its CORS settings allow this page.`
+            : err instanceof Error ? err.message : "Registration could not be completed.");
         registerBtn.disabled = false;
         registerBtn.textContent = "Register new account";
     }
