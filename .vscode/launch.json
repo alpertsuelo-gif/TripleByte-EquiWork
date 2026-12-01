@@ -1,0 +1,13 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "EquiWork Backend",
+      "request": "launch",
+      "mainClass": "com.equiowork.backend.BackendApplication",
+      "projectName": "backend",
+      "preLaunchTask": "Java Debug: Maven Compile"
+    }
+  ]
+}
