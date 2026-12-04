@@ -89,7 +89,9 @@ Applications are submitted manually. The `autoQueueMatches` setting is currently
 
 ### 4.7 Digital Record System
 
-Maintains records of job postings, applications, applicant statuses, and agreed compensation so users can retrieve relevant information beyond individual sessions.
+Maintains retrievable job-posting and application records for employees and employers. Employees can search and filter **Digital Records** in the job workspace; employers can search and filter application outcomes in the dashboard's **Digital Records** view and review archived postings in **Job History**. Records include posting details and status, application status and timestamps, agreed compensation, arrival/no-show/cancellation/completion outcomes, recorded cancellation compensation, and both review directions.
+
+The employee record endpoint is `GET /api/employee/applications`; employer records are available through `GET /api/employer/jobs` and `GET /api/employer/applicants`. Records remain available across account sessions while the backend is running. The current `jdbc:h2:mem:equiworkdb` configuration is in-memory, so records do not survive a backend process restart.
 
 ## 5. Technologies Used
 

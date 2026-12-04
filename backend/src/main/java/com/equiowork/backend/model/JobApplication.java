@@ -32,9 +32,13 @@ public class JobApplication {
     @JoinColumn(name = "employee_id", nullable = false)
     private Employee employee;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "job_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "job_id")
     private JobPosting job;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "digital_record_id")
+    private DigitalRecordSnapshot digitalRecord;
 
     @Column(length = 2000)
     private String coverNote;
@@ -50,6 +54,8 @@ public class JobApplication {
     private Instant appliedAt = Instant.now();
 
     private Instant acceptedAt;
+    private Instant cancelledAt;
+    private Instant completedAt;
 
     @Column(precision = 12, scale = 2)
     private BigDecimal agreedPayAmount;
@@ -79,6 +85,8 @@ public class JobApplication {
     public void setEmployee(Employee employee) { this.employee = employee; }
     public JobPosting getJob() { return job; }
     public void setJob(JobPosting job) { this.job = job; }
+    public DigitalRecordSnapshot getDigitalRecord() { return digitalRecord; }
+    public void setDigitalRecord(DigitalRecordSnapshot digitalRecord) { this.digitalRecord = digitalRecord; }
     public String getCoverNote() { return coverNote; }
     public void setCoverNote(String coverNote) { this.coverNote = coverNote; }
     public String getExperience() { return experience; }
@@ -91,6 +99,10 @@ public class JobApplication {
     public void setAppliedAt(Instant appliedAt) { this.appliedAt = appliedAt; }
     public Instant getAcceptedAt() { return acceptedAt; }
     public void setAcceptedAt(Instant acceptedAt) { this.acceptedAt = acceptedAt; }
+    public Instant getCancelledAt() { return cancelledAt; }
+    public void setCancelledAt(Instant cancelledAt) { this.cancelledAt = cancelledAt; }
+    public Instant getCompletedAt() { return completedAt; }
+    public void setCompletedAt(Instant completedAt) { this.completedAt = completedAt; }
     public BigDecimal getAgreedPayAmount() { return agreedPayAmount; }
     public void setAgreedPayAmount(BigDecimal agreedPayAmount) { this.agreedPayAmount = agreedPayAmount; }
     public Instant getArrivedAt() { return arrivedAt; }

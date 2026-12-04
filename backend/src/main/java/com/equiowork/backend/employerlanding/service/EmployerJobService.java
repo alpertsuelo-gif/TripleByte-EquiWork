@@ -2,6 +2,7 @@ package com.equiowork.backend.employerlanding.service;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -22,13 +23,17 @@ import com.equiowork.backend.employerlanding.dto.WageCheckRequest;
 import com.equiowork.backend.employerlanding.dto.WageCheckResponse;
 import com.equiowork.backend.employerlanding.model.ApplicationStatus;
 import com.equiowork.backend.employerlanding.model.JobStatus;
+import com.equiowork.backend.employerlanding.model.PayPeriod;
 import com.equiowork.backend.model.Employer;
 import com.equiowork.backend.model.JobApplication;
 import com.equiowork.backend.model.JobPosting;
 import com.equiowork.backend.model.Company;
+import com.equiowork.backend.model.DigitalRecordSnapshot;
 import com.equiowork.backend.repository.CompanyRepository;
+import com.equiowork.backend.repository.DigitalRecordSnapshotRepository;
 import com.equiowork.backend.repository.JobApplicationRepository;
 import com.equiowork.backend.repository.JobPostingRepository;
+import com.equiowork.backend.repository.SavedJobRepository;
 
 @Service
 public class EmployerJobService {
@@ -36,17 +41,23 @@ public class EmployerJobService {
     private final JobPostingRepository jobRepository;
     private final JobApplicationRepository applicationRepository;
     private final CompanyRepository companyRepository;
+    private final SavedJobRepository savedJobRepository;
+    private final DigitalRecordSnapshotRepository digitalRecordRepository;
     private final WageGuidelineService wageGuidelineService;
 
     public EmployerJobService(
         JobPostingRepository jobRepository,
         JobApplicationRepository applicationRepository,
         CompanyRepository companyRepository,
+        SavedJobRepository savedJobRepository,
+        DigitalRecordSnapshotRepository digitalRecordRepository,
         WageGuidelineService wageGuidelineService
     ) {
         this.jobRepository = jobRepository;
         this.applicationRepository = applicationRepository;
         this.companyRepository = companyRepository;
+        this.savedJobRepository = savedJobRepository;
+        this.digitalRecordRepository = digitalRecordRepository;
         this.wageGuidelineService = wageGuidelineService;
     }
 
@@ -64,8 +75,14 @@ public class EmployerJobService {
             .filter(job -> status == null || job.getStatus() == status)
             .filter(job -> contains(job.getTitle(), query) || contains(job.getDescription(), query))
             .filter(job -> contains(job.getLocation(), location))
-            .filter(job -> matches(job.getWorkType(), workType))
-            .filter(job -> matches(job.getClassification(), classification))
+            .filter(job -> matches(
+                job.getWorkType() == null ? job.getEmploymentType() : job.getWorkType(),
+                workType
+            ))
+            .filter(job -> matches(
+                job.getClassification() == null ? job.getCategory() : job.getClassification(),
+                classification
+            ))
             .toList();
 
         int page = Math.max(0, requestedPage);
@@ -152,6 +169,24 @@ public class EmployerJobService {
         if (job.getStatus() != JobStatus.ARCHIVED) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Only archived postings can be permanently deleted.");
         }
+        List<JobApplication> applications = applicationRepository.findByJob_IdOrderByAppliedAtAscIdAsc(jobId);
+        if (applications.stream().anyMatch(application -> !isFinalStatus(application.getStatus()))) {
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "An archived posting cannot be deleted while it has applications that are still in progress."
+            );
+        }
+        if (!applications.isEmpty()) {
+            DigitalRecordSnapshot snapshot = digitalRecordRepository.save(
+                new DigitalRecordSnapshot(job, Instant.now())
+            );
+            applications.forEach(application -> {
+                application.setDigitalRecord(snapshot);
+                application.setJob(null);
+            });
+            applicationRepository.saveAllAndFlush(applications);
+        }
+        savedJobRepository.deleteByJob_Id(jobId);
         jobRepository.delete(job);
     }
 
@@ -159,9 +194,7 @@ public class EmployerJobService {
     public List<JobApplicantsResponse> listAllApplicants(Long employerId) {
         List<JobPosting> jobs = jobRepository.findAllByEmployer_IdOrderByPostedAtDesc(employerId);
         List<JobApplication> applications =
-            applicationRepository.findByJob_Employer_IdOrderByAppliedAtAscIdAsc(employerId).stream()
-                .filter(application -> application.getStatus() != JobApplication.Status.CANCELLED)
-                .toList();
+            applicationRepository.findByJob_Employer_IdOrderByAppliedAtAscIdAsc(employerId);
         Map<Long, List<JobApplication>> applicationsByJob = applications.stream()
             .collect(Collectors.groupingBy(
                 application -> application.getJob().getId(),
@@ -173,28 +206,28 @@ public class EmployerJobService {
         for (JobPosting job : jobs) {
             List<JobApplication> jobApplications = applicationsByJob.get(job.getId());
             if (jobApplications != null && !jobApplications.isEmpty()) {
-                result.add(new JobApplicantsResponse(
-                    job.getId(),
-                    job.getTitle(),
-                    job.getLocation(),
-                    toApplicantResponses(jobApplications),
-                    job.getGuidelineMinimum(),
-                    job.getWageGuidelineVersion(),
-                    job.getSourceLabel(),
-                    validationStatus(job),
-                    WageGuidelineService.DISCLAIMER
-                ));
+                result.add(toJobApplicantsResponse(job, jobApplications));
             }
         }
+        for (DigitalRecordSnapshot snapshot : digitalRecordRepository
+            .findByEmployer_IdOrderByPostedAtDescIdDesc(employerId)) {
+            List<JobApplication> recordApplications =
+                applicationRepository.findByDigitalRecord_IdOrderByAppliedAtAscIdAsc(snapshot.getId());
+            if (!recordApplications.isEmpty()) {
+                result.add(toJobApplicantsResponse(snapshot, recordApplications));
+            }
+        }
+        result.sort(Comparator.comparing(
+            JobApplicantsResponse::postedAt,
+            Comparator.nullsLast(Comparator.reverseOrder())
+        ));
         return result;
     }
 
     @Transactional(readOnly = true)
     public JobApplicantsResponse listApplicants(Long employerId, Long jobId) {
         JobPosting job = getOwnedJob(employerId, jobId);
-        List<JobApplication> applications = applicationRepository.findByJob_IdOrderByAppliedAtAscIdAsc(jobId).stream()
-            .filter(application -> application.getStatus() != JobApplication.Status.CANCELLED)
-            .toList();
+        List<JobApplication> applications = applicationRepository.findByJob_IdOrderByAppliedAtAscIdAsc(jobId);
         return new JobApplicantsResponse(
             job.getId(),
             job.getTitle(),
@@ -204,7 +237,70 @@ public class EmployerJobService {
             job.getWageGuidelineVersion(),
             job.getSourceLabel(),
             validationStatus(job),
-            WageGuidelineService.DISCLAIMER
+            WageGuidelineService.DISCLAIMER,
+            job.getDescription(),
+            job.getPayAmount() == null ? java.math.BigDecimal.valueOf(job.getRateAmount()) : job.getPayAmount(),
+            job.getCurrency(),
+            payPeriod(job),
+            job.getWorkType() == null ? job.getEmploymentType() : job.getWorkType(),
+            job.getClassification() == null ? job.getCategory() : job.getClassification(),
+            job.getPostedAt() == null ? job.getCreatedAt() : job.getPostedAt(),
+            job.getArchivedAt(),
+            false
+        );
+    }
+
+    private JobApplicantsResponse toJobApplicantsResponse(
+        JobPosting job,
+        List<JobApplication> applications
+    ) {
+        return new JobApplicantsResponse(
+            job.getId(),
+            job.getTitle(),
+            job.getLocation(),
+            toApplicantResponses(applications),
+            job.getGuidelineMinimum(),
+            job.getWageGuidelineVersion(),
+            job.getSourceLabel(),
+            validationStatus(job),
+            WageGuidelineService.DISCLAIMER,
+            job.getDescription(),
+            job.getPayAmount() == null ? java.math.BigDecimal.valueOf(job.getRateAmount()) : job.getPayAmount(),
+            job.getCurrency(),
+            payPeriod(job),
+            job.getWorkType() == null ? job.getEmploymentType() : job.getWorkType(),
+            job.getClassification() == null ? job.getCategory() : job.getClassification(),
+            job.getPostedAt() == null ? job.getCreatedAt() : job.getPostedAt(),
+            job.getArchivedAt(),
+            false
+        );
+    }
+
+    private JobApplicantsResponse toJobApplicantsResponse(
+        DigitalRecordSnapshot snapshot,
+        List<JobApplication> applications
+    ) {
+        return new JobApplicantsResponse(
+            snapshot.getSourceJobId(),
+            snapshot.getTitle(),
+            snapshot.getLocation(),
+            toApplicantResponses(applications),
+            snapshot.getGuidelineMinimum(),
+            snapshot.getWageGuidelineVersion(),
+            snapshot.getSourceLabel(),
+            snapshot.getValidationStatus() == null ? "NOT_CHECKED" : snapshot.getValidationStatus(),
+            WageGuidelineService.DISCLAIMER,
+            snapshot.getDescription(),
+            snapshot.getPayAmount() == null
+                ? java.math.BigDecimal.valueOf(snapshot.getRateAmount())
+                : snapshot.getPayAmount(),
+            snapshot.getCurrency(),
+            snapshot.getPayPeriod(),
+            snapshot.getWorkType() == null ? snapshot.getEmploymentType() : snapshot.getWorkType(),
+            snapshot.getClassification() == null ? snapshot.getCategory() : snapshot.getClassification(),
+            snapshot.getPostedAt(),
+            snapshot.getArchivedAt(),
+            true
         );
     }
 
@@ -222,11 +318,27 @@ public class EmployerJobService {
 
     ApplicantResponse toApplicantResponse(JobApplication application, int queuePosition) {
         var employee = application.getEmployee();
+        JobPosting job = application.getJob();
+        DigitalRecordSnapshot snapshot = application.getDigitalRecord();
+        if (job == null && snapshot == null) {
+            throw new IllegalStateException("Application is not attached to a job or digital record.");
+        }
+        Long jobId = job == null ? snapshot.getSourceJobId() : job.getId();
+        java.math.BigDecimal guidelineMinimum = job == null
+            ? snapshot.getGuidelineMinimum()
+            : job.getGuidelineMinimum();
+        int guidelineVersion = job == null
+            ? snapshot.getWageGuidelineVersion()
+            : job.getWageGuidelineVersion();
+        String sourceLabel = job == null ? snapshot.getSourceLabel() : job.getSourceLabel();
+        String validationStatus = job == null
+            ? snapshot.getValidationStatus() == null ? "NOT_CHECKED" : snapshot.getValidationStatus()
+            : validationStatus(job);
         String name = ((employee.getFirstName() == null ? "" : employee.getFirstName()) + " "
             + (employee.getLastName() == null ? "" : employee.getLastName())).strip();
         return new ApplicantResponse(
             application.getId(),
-            application.getJob().getId(),
+            jobId,
             employee.getId(),
             name.isEmpty() ? employee.getEmail() : name,
             employee.getProfileLocation(),
@@ -237,10 +349,10 @@ public class EmployerJobService {
             application.getAcceptedAt(),
             queuePosition,
             application.getAgreedPayAmount(),
-            application.getJob().getGuidelineMinimum(),
-            application.getJob().getWageGuidelineVersion(),
-            application.getJob().getSourceLabel(),
-            validationStatus(application.getJob()),
+            guidelineMinimum,
+            guidelineVersion,
+            sourceLabel,
+            validationStatus,
             WageGuidelineService.DISCLAIMER,
             application.getArrivedAt(),
             application.getNoShowAt(),
@@ -251,7 +363,9 @@ public class EmployerJobService {
             application.getEmployeeReviewedAt(),
             application.getEmployerReviewRating(),
             application.getEmployerReviewComment(),
-            application.getEmployerReviewedAt()
+            application.getEmployerReviewedAt(),
+            application.getCancelledAt(),
+            application.getCompletedAt()
         );
     }
 
@@ -260,14 +374,14 @@ public class EmployerJobService {
             job.getId(),
             job.getTitle(),
             job.getLocation(),
-            job.getPayAmount(),
-            job.getCurrency(),
-            job.getPayPeriod(),
-            job.getWorkType(),
-            job.getClassification(),
+            job.getPayAmount() == null ? java.math.BigDecimal.valueOf(job.getRateAmount()) : job.getPayAmount(),
+            job.getCurrency() == null ? "PHP" : job.getCurrency(),
+            payPeriod(job),
+            job.getWorkType() == null ? job.getEmploymentType() : job.getWorkType(),
+            job.getClassification() == null ? job.getCategory() : job.getClassification(),
             job.getDescription(),
             job.getStatus(),
-            job.getPostedAt(),
+            job.getPostedAt() == null ? job.getCreatedAt() : job.getPostedAt(),
             job.getArchivedAt(),
             applicationRepository.countByJob_IdAndStatusNotIn(
                 job.getId(),
@@ -279,6 +393,17 @@ public class EmployerJobService {
             validationStatus(job),
             WageGuidelineService.DISCLAIMER
         );
+    }
+
+    private PayPeriod payPeriod(JobPosting job) {
+        if (job.getPayPeriod() != null) return job.getPayPeriod();
+        if (job.getRateUnit() == null) return null;
+        return switch (job.getRateUnit().strip().toLowerCase(Locale.ROOT)) {
+            case "hour", "hourly", "per hour" -> PayPeriod.HOURLY;
+            case "day", "daily", "per day" -> PayPeriod.DAILY;
+            case "job", "per job" -> PayPeriod.PER_JOB;
+            default -> null;
+        };
     }
 
     private String validationStatus(JobPosting job) {
@@ -297,6 +422,13 @@ public class EmployerJobService {
             || application.getStatus() == JobApplication.Status.CANCELLED_AFTER_ARRIVAL;
     }
 
+    private boolean isFinalStatus(JobApplication.Status status) {
+        return status == JobApplication.Status.COMPLETED
+            || status == JobApplication.Status.NO_SHOW
+            || status == JobApplication.Status.CANCELLED
+            || status == JobApplication.Status.CANCELLED_AFTER_ARRIVAL;
+    }
+
     JobPosting getOwnedJob(Long employerId, Long jobId) {
         return jobRepository.findByIdAndEmployer_Id(jobId, employerId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Job posting not found."));
@@ -304,10 +436,10 @@ public class EmployerJobService {
 
     private boolean contains(String value, String filter) {
         return filter == null || filter.isBlank()
-            || value.toLowerCase(Locale.ROOT).contains(filter.strip().toLowerCase(Locale.ROOT));
+            || value != null && value.toLowerCase(Locale.ROOT).contains(filter.strip().toLowerCase(Locale.ROOT));
     }
 
     private boolean matches(String value, String filter) {
-        return filter == null || filter.isBlank() || value.equalsIgnoreCase(filter.strip());
+        return filter == null || filter.isBlank() || value != null && value.equalsIgnoreCase(filter.strip());
     }
 }

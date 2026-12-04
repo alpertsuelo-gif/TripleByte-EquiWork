@@ -32,6 +32,8 @@ public record ApplicantResponse(
     Instant employeeReviewedAt,
     Integer employerReviewRating,
     String employerReviewComment,
-    Instant employerReviewedAt
+    Instant employerReviewedAt,
+    Instant cancelledAt,
+    Instant completedAt
 ) {
 }

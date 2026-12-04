@@ -675,8 +675,144 @@
         }
 
         .workspace-grid.hidden,
-        .tracker-view.hidden {
+        .tracker-view.hidden,
+        .records-view.hidden {
             display: none;
+        }
+
+        .records-view {
+            background: var(--glass-card);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-md);
+            padding: 24px;
+        }
+
+        .records-view__head,
+        .digital-record__head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .records-view__head {
+            margin-bottom: 20px;
+        }
+
+        .records-view__head p,
+        .digital-record__meta {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .records-toolbar {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(180px, 240px);
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .records-toolbar label {
+            display: grid;
+            gap: 6px;
+            color: var(--ink-soft);
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .records-toolbar input,
+        .records-toolbar select {
+            width: 100%;
+            min-height: 42px;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            background: var(--white);
+            color: var(--ink);
+            padding: 8px 11px;
+        }
+
+        .digital-records-list {
+            display: grid;
+            gap: 14px;
+        }
+
+        .digital-records-empty {
+            margin: 0;
+            padding: 18px;
+            border: 1px dashed var(--line);
+            border-radius: 12px;
+            color: var(--muted);
+        }
+
+        .digital-record {
+            display: grid;
+            gap: 12px;
+            padding: 18px;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            background: var(--white);
+        }
+
+        .digital-record__head h3 {
+            margin-bottom: 4px;
+        }
+
+        .digital-record__status {
+            flex-shrink: 0;
+            border-radius: 999px;
+            background: var(--brand-soft);
+            padding: 6px 10px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .digital-record__facts,
+        .digital-record__events,
+        .digital-record__reviews {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 8px 14px;
+            color: var(--ink-soft);
+            font-size: 12px;
+        }
+
+        .digital-record__facts strong,
+        .digital-record__events strong,
+        .digital-record__reviews strong {
+            color: var(--ink);
+        }
+
+        .digital-record__section-title {
+            margin: 4px 0 2px;
+            font-size: 13px;
+        }
+
+        .record-review-form {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            align-items: end;
+            gap: 10px;
+        }
+
+        .record-review-form label {
+            display: grid;
+            gap: 5px;
+            color: var(--ink-soft);
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .record-review-form select,
+        .record-review-form textarea {
+            width: 100%;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 8px;
+        }
+
+        .record-review-form textarea {
+            resize: vertical;
         }
 
         .filter-sidebar {
@@ -2403,6 +2539,9 @@
                     <button type="button" class="nav-link" data-tab="applied">
                         My Applications <span class="nav-badge" id="appliedBadge">0</span>
                     </button>
+                    <button type="button" class="nav-link" data-tab="records">
+                        Digital Records <span class="nav-badge" id="recordsBadge">0</span>
+                    </button>
                     <button type="button" class="nav-link" data-tab="saved">
                         Saved Jobs <span class="nav-badge" id="savedBadge">0</span>
                     </button>
@@ -2661,6 +2800,35 @@
             </section>
 
         </div>
+
+        <section class="records-view hidden" id="recordsView" aria-labelledby="recordsHeading">
+            <header class="records-view__head">
+                <div>
+                    <h1 id="recordsHeading">Digital Work Records</h1>
+                    <p>Review saved job, application, lifecycle, compensation, and review details from your account history.</p>
+                </div>
+                <strong id="recordsCount">0 records</strong>
+            </header>
+            <div class="records-toolbar">
+                <label for="recordSearchInput">Search records
+                    <input type="search" id="recordSearchInput" placeholder="Job, employer, location, or record details">
+                </label>
+                <label for="recordStatusFilter">Application status
+                    <select id="recordStatusFilter">
+                        <option value="">All statuses</option>
+                        <option value="APPLIED">Applied</option>
+                        <option value="PENDING">Pending</option>
+                        <option value="ACCEPTED">Accepted</option>
+                        <option value="IN_PROGRESS">In progress</option>
+                        <option value="COMPLETED">Completed</option>
+                        <option value="NO_SHOW">No-show</option>
+                        <option value="CANCELLED">Cancelled</option>
+                        <option value="CANCELLED_AFTER_ARRIVAL">Cancelled after arrival</option>
+                    </select>
+                </label>
+            </div>
+            <div class="digital-records-list" id="digitalRecordsList" aria-live="polite"></div>
+        </section>
 
         <!-- =========================================================
              VIEW 2: BUILT-IN JOB APPLICATION DETAIL TRACKER
@@ -3219,6 +3387,7 @@
             jobs: [],
             savedIds: new Set(),
             applications: new Map(),
+            records: [],
             activeTab: "all",
             quickChip: "all",
             viewMode: "board",
@@ -3228,7 +3397,11 @@
         const topGlassHeader = document.getElementById("topGlassHeader");
         const workspaceGrid = document.getElementById("workspaceGrid");
         const trackerView = document.getElementById("trackerView");
+        const recordsView = document.getElementById("recordsView");
         const jobsGrid = document.getElementById("jobsGrid");
+        const digitalRecordsList = document.getElementById("digitalRecordsList");
+        const recordSearchInput = document.getElementById("recordSearchInput");
+        const recordStatusFilter = document.getElementById("recordStatusFilter");
         const resultsCount = document.getElementById("resultsCount");
         const drawer = document.getElementById("jobDrawer");
         const drawerBackdrop = document.getElementById("drawerBackdrop");
@@ -3262,8 +3435,11 @@
                 id: application.id,
                 status: application.status,
                 queuePosition: application.queuePosition,
+                digitalRecord: application.digitalRecord === true,
                 appliedAt: application.appliedAt,
                 acceptedAt: application.acceptedAt,
+                cancelledAt: application.cancelledAt,
+                completedAt: application.completedAt,
                 agreedPayAmount: application.agreedPayAmount,
                 arrivedAt: application.arrivedAt,
                 noShowAt: application.noShowAt,
@@ -3292,9 +3468,12 @@
             };
             const details = [];
             if (appRecord.arrivedAt) details.push(`Arrival confirmed: ${formatLifecycleTime(appRecord.arrivedAt)}`);
+            if (appRecord.completedAt) details.push(`Work completed: ${formatLifecycleTime(appRecord.completedAt)}`);
             if (appRecord.noShowAt) details.push(`No-show recorded: ${formatLifecycleTime(appRecord.noShowAt)}`);
             if (appRecord.cancelledAfterArrivalAt) {
                 details.push(`Cancelled after arrival: ${formatLifecycleTime(appRecord.cancelledAfterArrivalAt)}`);
+            } else if (appRecord.cancelledAt) {
+                details.push(`Application cancelled: ${formatLifecycleTime(appRecord.cancelledAt)}`);
             }
 
             let compensation = appRecord.cancellationCompensationAmount;
@@ -3307,12 +3486,12 @@
             if (compensation != null) details.push(`${compensationLabel}: ${formatPesoAmount(compensation)}`);
 
             if (appRecord.employerReviewRating != null) {
-                const reviewText = `Employer review: ${appRecord.employerReviewRating}★`
+                const reviewText = `Employer's review of you: ${appRecord.employerReviewRating}★`
                     + (appRecord.employerReviewComment ? ` · ${appRecord.employerReviewComment}` : "");
                 details.push(reviewText);
             }
             if (appRecord.employeeReviewRating != null) {
-                const reviewText = `Your employer review: ${appRecord.employeeReviewRating}★`
+                const reviewText = `Your review of employer: ${appRecord.employeeReviewRating}★`
                     + (appRecord.employeeReviewComment ? ` · ${appRecord.employeeReviewComment}` : "");
                 details.push(reviewText);
             }
@@ -3323,6 +3502,145 @@
                 ...details.map(detail => escapeHtml(detail))
             ];
             return `<div class="application-lifecycle-details" style="display:grid;gap:${compact ? "3px" : "6px"};margin:${compact ? "6px 0" : "12px 0"};padding:${compact ? "8px" : "12px"};border:1px solid var(--line);border-radius:10px;font-size:${compact ? "11px" : "12px"};color:var(--ink-soft);">${content.map(item => `<div>${item}</div>`).join("")}</div>`;
+        }
+
+        function formatRecordMoney(value, currency) {
+            const formatted = Number(value).toLocaleString("en-PH", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+            return currency && currency !== "PHP" ? `${currency} ${formatted}` : `₱${formatted}`;
+        }
+
+        function recordStatusLabel(status) {
+            return ({
+                APPLIED: "Applied",
+                PENDING: "Pending",
+                ACCEPTED: "Accepted",
+                IN_PROGRESS: "In progress",
+                COMPLETED: "Completed",
+                NO_SHOW: "No-show",
+                CANCELLED: "Cancelled",
+                CANCELLED_AFTER_ARRIVAL: "Cancelled after arrival"
+            })[status] || status || "Status unavailable";
+        }
+
+        function renderDigitalRecords() {
+            if (!digitalRecordsList) return;
+            const query = recordSearchInput?.value.trim().toLowerCase() || "";
+            const selectedStatus = recordStatusFilter?.value || "";
+            const records = state.records
+                .filter(record => !selectedStatus || record.status === selectedStatus)
+                .filter(record => {
+                    if (!query) return true;
+                    return [
+                        record.id,
+                        record.jobTitle,
+                        record.jobDescription,
+                        record.jobLocation,
+                        record.jobWorkType,
+                        record.jobClassification,
+                        record.companyName,
+                        record.employerName,
+                        record.status,
+                        record.jobPostingStatus
+                    ].some(value => String(value || "").toLowerCase().includes(query));
+                })
+                .sort((left, right) => new Date(right.appliedAt || 0) - new Date(left.appliedAt || 0));
+            const count = document.getElementById("recordsCount");
+            if (count) count.textContent = `${records.length} ${records.length === 1 ? "record" : "records"}`;
+
+            if (records.length === 0) {
+                digitalRecordsList.innerHTML = state.records.length
+                    ? '<p class="digital-records-empty">No records match these filters.</p>'
+                    : '<p class="digital-records-empty">No application records are available yet. Applications and their outcomes will appear here.</p>';
+                return;
+            }
+
+            digitalRecordsList.innerHTML = records.map(record => {
+                const status = recordStatusLabel(record.status);
+                const postingStatus = record.jobPostingStatus === "ARCHIVED"
+                    ? "Archived"
+                    : record.jobPostingStatus === "ACTIVE" ? "Active" : "Unavailable";
+                const currency = record.jobCurrency || "PHP";
+                const postedPay = record.jobPayAmount == null
+                    ? "Not recorded"
+                    : `${formatRecordMoney(record.jobPayAmount, currency)}${record.jobPayUnit ? ` / ${record.jobPayUnit}` : ""}`;
+                const agreedPay = record.agreedPayAmount == null
+                    ? "Not agreed yet"
+                    : formatRecordMoney(record.agreedPayAmount, currency);
+                const compensation = record.cancellationCompensationAmount == null
+                    ? "Not applicable"
+                    : formatRecordMoney(record.cancellationCompensationAmount, currency);
+                const events = [
+                    ["Applied", record.appliedAt],
+                    ["Accepted", record.acceptedAt],
+                    ["Arrival confirmed", record.arrivedAt],
+                    ["Work completed", record.completedAt],
+                    ["No-show recorded", record.noShowAt],
+                    ["Cancelled after arrival", record.cancelledAfterArrivalAt],
+                    ["Application cancelled", record.cancelledAt && !record.cancelledAfterArrivalAt ? record.cancelledAt : null],
+                    ["Your review submitted", record.employeeReviewedAt],
+                    ["Employer review submitted", record.employerReviewedAt]
+                ].filter(([, timestamp]) => timestamp);
+                const eventMarkup = events.length
+                    ? events.map(([label, timestamp]) => `<div><strong>${label}:</strong> ${escapeHtml(formatLifecycleTime(timestamp))}</div>`).join("")
+                    : "<div>No lifecycle timestamps recorded.</div>";
+                const reviewMarkup = [
+                    `<div><strong>Your review of employer:</strong> ${record.employeeReviewRating == null
+                        ? "Not submitted"
+                        : `${record.employeeReviewRating}★${record.employeeReviewComment ? ` · ${escapeHtml(record.employeeReviewComment)}` : ""}`}</div>`,
+                    `<div><strong>Employer's review of you:</strong> ${record.employerReviewRating == null
+                        ? "Not submitted"
+                        : `${record.employerReviewRating}★${record.employerReviewComment ? ` · ${escapeHtml(record.employerReviewComment)}` : ""}`}</div>`
+                ].join("");
+                const canReview = ["COMPLETED", "CANCELLED_AFTER_ARRIVAL"].includes(record.status)
+                    && !record.employeeReviewedAt;
+                const reviewForm = canReview
+                    ? `<form class="record-review-form" data-record-review="${escapeHtml(record.id)}">
+                        <label>Rate employer
+                            <select name="rating" required>
+                                <option value="">Choose rating</option>
+                                <option value="5">5 stars</option><option value="4">4 stars</option>
+                                <option value="3">3 stars</option><option value="2">2 stars</option>
+                                <option value="1">1 star</option>
+                            </select>
+                        </label>
+                        <label>Review comment
+                            <textarea name="comment" rows="2" maxlength="2000" placeholder="Share your experience"></textarea>
+                        </label>
+                        <button type="submit" class="search-submit-btn">Submit review</button>
+                    </form>`
+                    : "";
+                const guidelineDetails = record.sourceLabel
+                    ? `<div><strong>Wage reference:</strong> ${escapeHtml(record.sourceLabel)} · version ${escapeHtml(record.guidelineVersion)}</div>`
+                    : "";
+
+                return `<article class="digital-record">
+                    <header class="digital-record__head">
+                        <div>
+                            <h3>${escapeHtml(record.jobTitle || "Job posting")}</h3>
+                            <p class="digital-record__meta">${escapeHtml(record.companyName || record.employerName || "Employer")} · ${escapeHtml(record.jobLocation || "Location unavailable")}</p>
+                        </div>
+                        <span class="digital-record__status">${escapeHtml(status)}</span>
+                    </header>
+                    ${record.jobDescription ? `<p>${escapeHtml(record.jobDescription)}</p>` : ""}
+                    <div class="digital-record__facts">
+                        <div><strong>Job posting:</strong> ${escapeHtml(postingStatus)} · Posted ${escapeHtml(formatLifecycleTime(record.jobPostedAt) || "date unavailable")}${record.jobArchivedAt ? ` · Archived ${escapeHtml(formatLifecycleTime(record.jobArchivedAt))}` : ""}</div>
+                        <div><strong>Work details:</strong> ${escapeHtml(record.jobClassification || "Classification unavailable")} · ${escapeHtml(record.jobWorkType || "Work type unavailable")}</div>
+                        <div><strong>Posted compensation:</strong> ${escapeHtml(postedPay)}</div>
+                        <div><strong>Agreed compensation:</strong> ${escapeHtml(agreedPay)}</div>
+                        <div><strong>Recorded FCFS position:</strong> ${record.queuePosition > 0 ? `#${escapeHtml(record.queuePosition)}` : "No queue position recorded"}</div>
+                        <div><strong>30% cancellation compensation:</strong> ${escapeHtml(compensation)}</div>
+                        ${guidelineDetails}
+                    </div>
+                    <h4 class="digital-record__section-title">Application timeline</h4>
+                    <div class="digital-record__events">${eventMarkup}</div>
+                    <h4 class="digital-record__section-title">Reviews</h4>
+                    <div class="digital-record__reviews">${reviewMarkup}</div>
+                    ${reviewForm}
+                </article>`;
+            }).join("");
         }
 
         function guidelineReferenceMarkup(job) {
@@ -3346,6 +3664,25 @@
             `;
         }
 
+        function setApplicationRecords(applications) {
+            if (!Array.isArray(applications)) {
+                throw new Error("The server returned an invalid application-record response.");
+            }
+            state.records = applications;
+            state.applications = new Map(
+                applications
+                    .filter(application => application.status !== "CANCELLED" && application.digitalRecord !== true)
+                    .map(application => [application.jobId, applicationFromDto(application)])
+            );
+            updateNavBadges();
+        }
+
+        async function refreshApplicationRecords() {
+            const applications = await EquiWorkApi.requestEmployee("/applications");
+            setApplicationRecords(applications);
+            renderDigitalRecords();
+        }
+
         function showToast(message) {
             const container = document.getElementById("toastContainer");
             const toast = document.createElement("div");
@@ -3365,14 +3702,21 @@
         function showFeedTab(tabName) {
             state.trackedJobId = null;
             state.activeTab = tabName;
-            topGlassHeader.classList.remove("tracker-active");
+            const showRecords = tabName === "records";
+            topGlassHeader.classList.toggle("tracker-active", showRecords);
             trackerView.classList.add("hidden");
-            workspaceGrid.classList.remove("hidden");
+            workspaceGrid.classList.toggle("hidden", showRecords);
+            recordsView.classList.toggle("hidden", !showRecords);
 
             document.querySelectorAll("#navTabs .nav-link").forEach(btn => {
                 btn.classList.toggle("active", btn.dataset.tab === tabName);
             });
-            renderJobs();
+            if (showRecords) {
+                renderDigitalRecords();
+                refreshApplicationRecords().catch(error => showToast(error.message));
+            } else {
+                renderJobs();
+            }
         }
 
         function openJobTracker(jobId) {
@@ -3384,6 +3728,7 @@
 
             topGlassHeader.classList.add("tracker-active");
             workspaceGrid.classList.add("hidden");
+            recordsView.classList.add("hidden");
             trackerView.classList.remove("hidden");
 
             document.querySelectorAll("#navTabs .nav-link").forEach(btn => {
@@ -3401,6 +3746,53 @@
             const tabBtn = e.target.closest("[data-tab]");
             if (!tabBtn) return;
             showFeedTab(tabBtn.dataset.tab);
+        });
+
+        recordSearchInput?.addEventListener("input", renderDigitalRecords);
+        recordStatusFilter?.addEventListener("change", renderDigitalRecords);
+        digitalRecordsList?.addEventListener("submit", async (event) => {
+            const form = event.target.closest(".record-review-form");
+            if (!form) return;
+            event.preventDefault();
+            const recordId = form.dataset.recordReview;
+            const record = state.records.find(item => String(item.id) === recordId);
+            const formData = new FormData(form);
+            const rating = Number(formData.get("rating"));
+            const comment = String(formData.get("comment") || "").trim();
+            if (!record || !Number.isInteger(rating) || rating < 1 || rating > 5) return;
+
+            const submitButton = form.querySelector('button[type="submit"]');
+            if (submitButton) submitButton.disabled = true;
+            try {
+                const reviewResponse = await EquiWorkApi.requestEmployee(
+                    `/applications/${encodeURIComponent(record.id)}/review`,
+                    {
+                        method: "POST",
+                        body: JSON.stringify({ rating, comment })
+                    }
+                );
+                state.records = state.records.map(item => String(item.id) === recordId
+                    ? {
+                        ...item,
+                        employeeReviewRating: reviewResponse.employeeReviewRating,
+                        employeeReviewComment: reviewResponse.employeeReviewComment,
+                        employeeReviewedAt: reviewResponse.employeeReviewedAt
+                    }
+                    : item);
+                const currentApplication = state.applications.get(record.jobId);
+                if (currentApplication) {
+                    state.applications.set(record.jobId, {
+                        ...currentApplication,
+                        ...applicationFromDto(reviewResponse)
+                    });
+                }
+                renderDigitalRecords();
+                renderJobs();
+                showToast("Employer rating and review submitted.");
+            } catch (error) {
+                showToast(error instanceof Error ? error.message : "The review could not be submitted.");
+                if (submitButton) submitButton.disabled = false;
+            }
         });
 
         /* =========================================================
@@ -3433,7 +3825,9 @@
                 },
                 {
                     title: "Work Completed",
-                    timestamp: status === "COMPLETED" ? "Completion recorded" : "Pending sign-off",
+                    timestamp: status === "COMPLETED"
+                        ? formatLifecycleTime(appRecord.completedAt) || "Completion recorded"
+                        : "Pending sign-off",
                     note: status === "COMPLETED"
                         ? `All tasks inspected and signed off by provider. Agreed pay of ${job.payDisplay} confirmed.`
                         : "Will be marked completed once provider confirms end of work."
@@ -3580,14 +3974,16 @@
                     ? formatLifecycleTime(appRecord.noShowAt) || "No-show recorded"
                     : isCancelledAfterArrival
                         ? formatLifecycleTime(appRecord.cancelledAfterArrivalAt) || "Cancelled"
-                        : status === "COMPLETED" ? "Completion recorded" : status;
+                        : status === "COMPLETED"
+                            ? formatLifecycleTime(appRecord.completedAt) || "Completion recorded"
+                            : status;
 
                 document.getElementById("trkRecordBadge").textContent = isNoShow
                     ? "No-show recorded"
                     : isCancelledAfterArrival ? "Cancelled after arrival" : "Work Completed & Confirmed";
                 document.getElementById("trkRecordTime").textContent = formatLifecycleTime(
                     isNoShow ? appRecord.noShowAt
-                        : isCancelledAfterArrival ? appRecord.cancelledAfterArrivalAt : null
+                        : isCancelledAfterArrival ? appRecord.cancelledAfterArrivalAt : appRecord.completedAt
                 ) || (status === "COMPLETED" ? "Completion recorded" : "Status recorded");
 
                 if (appRecord.employeeReviewedAt) {
@@ -3621,7 +4017,7 @@
                 }
 
                 timeline.innerHTML = `
-                    <div class="audit-row"><span class="audit-event">${isNoShow ? "No-show recorded" : isCancelledAfterArrival ? "Cancelled after arrival" : "Work completed"}</span><span class="audit-time">${escapeHtml(formatLifecycleTime(isNoShow ? appRecord.noShowAt : isCancelledAfterArrival ? appRecord.cancelledAfterArrivalAt : null) || (status === "COMPLETED" ? "Completion recorded" : "Recorded"))}</span></div>
+                    <div class="audit-row"><span class="audit-event">${isNoShow ? "No-show recorded" : isCancelledAfterArrival ? "Cancelled after arrival" : "Work completed"}</span><span class="audit-time">${escapeHtml(formatLifecycleTime(isNoShow ? appRecord.noShowAt : isCancelledAfterArrival ? appRecord.cancelledAfterArrivalAt : appRecord.completedAt) || (status === "COMPLETED" ? "Completion recorded" : "Recorded"))}</span></div>
                     ${appRecord.arrivedAt ? `<div class="audit-row"><span class="audit-event">Arrival confirmed</span><span class="audit-time">${escapeHtml(formatLifecycleTime(appRecord.arrivedAt))}</span></div>` : ""}
                     <div class="audit-row"><span class="audit-event">Accepted by employer</span><span class="audit-time">${escapeHtml(formatLifecycleTime(appRecord.acceptedAt) || "Recorded")}</span></div>
                 `;
@@ -3731,8 +4127,17 @@
                         ...appRecord,
                         ...applicationFromDto(reviewResponse)
                     });
+                    state.records = state.records.map(record => String(record.id) === String(appRecord.id)
+                        ? {
+                            ...record,
+                            employeeReviewRating: reviewResponse.employeeReviewRating,
+                            employeeReviewComment: reviewResponse.employeeReviewComment,
+                            employeeReviewedAt: reviewResponse.employeeReviewedAt
+                        }
+                        : record);
                     renderTracker(job);
                     renderJobs();
+                    renderDigitalRecords();
                     closeTrkModal();
                     showToast("Employer rating and review submitted.");
                 } catch (error) {
@@ -3955,6 +4360,7 @@
         function updateNavBadges() {
             document.getElementById("savedBadge").textContent = state.savedIds.size;
             document.getElementById("appliedBadge").textContent = state.applications.size;
+            document.getElementById("recordsBadge").textContent = state.records.length;
         }
 
         function renderJobs() {
@@ -3973,8 +4379,8 @@
             if (list.length === 0) {
                 jobsGrid.innerHTML = `
                     <div style="grid-column: 1 / -1; background: var(--white); border: 1px dashed var(--brand); padding: 44px; border-radius: 18px; text-align: center;">
-                        <h3 style="color: var(--ink); margin-bottom: 8px;">No odd jobs found</h3>
-                        <p style="color: var(--muted); font-size: 13.5px;">Try switching tabs or resetting your search filters.</p>
+                        <h3 style="color: var(--ink); margin-bottom: 8px;">${state.activeTab === "applied" ? "No applications on available postings" : "No odd jobs found"}</h3>
+                        <p style="color: var(--muted); font-size: 13.5px;">${state.activeTab === "applied" ? "Applications for deleted postings and completed work histories are preserved in Digital Records." : "Try switching tabs or resetting your search filters."}</p>
                     </div>
                 `;
                 return;
@@ -4275,8 +4681,13 @@
                             })
                         });
                         state.applications.set(job.id, applicationFromDto(application));
+                        state.records = [
+                            application,
+                            ...state.records.filter(record => Number(record.id) !== Number(application.id))
+                        ];
                         updateNavBadges();
                         renderJobs();
+                        renderDigitalRecords();
                         closeJobDrawer();
                         showToast(`Application sent for "${job.title}"!`);
                     } catch (error) {
@@ -4290,8 +4701,7 @@
                 confirmCancelBtn.addEventListener("click", async () => {
                     try {
                         await EquiWorkApi.requestEmployee(`/applications/${job.id}`, { method: "DELETE" });
-                        state.applications.delete(job.id);
-                        updateNavBadges();
+                        await refreshApplicationRecords();
                         renderJobs();
                         closeJobDrawer();
                         showToast(`Cancelled "${job.title}".`);
@@ -4358,12 +4768,8 @@
                 EquiWorkApi.requestEmployee("/applications")
             ]);
             state.savedIds = new Set(savedJobs.map(job => job.id));
-            state.applications = new Map(
-                applications
-                    .filter(application => application.status !== "CANCELLED")
-                    .map(application => [application.jobId, applicationFromDto(application)])
-            );
-            updateNavBadges();
+            setApplicationRecords(applications);
+            renderDigitalRecords();
         }
 
         function debounce(fn, delay = 250) {

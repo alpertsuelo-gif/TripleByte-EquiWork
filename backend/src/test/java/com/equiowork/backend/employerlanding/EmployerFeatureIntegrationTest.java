@@ -113,7 +113,7 @@ class EmployerFeatureIntegrationTest {
     }
 
     @Test
-    void employerQueueUsesApplicationTimeBeforeInsertionOrderAndExcludesCancelledApplicants() {
+    void employerRecordsIncludeCancelledApplicationsWithoutChangingFcfsPositions() {
         Fixture fixture = createFixture("fcfs-order");
         Employee cancelledEmployee = employee("fcfs-order-cancelled@example.test");
         JobApplication cancelledApplication = application(
@@ -136,14 +136,17 @@ class EmployerFeatureIntegrationTest {
             fixture.employer().getId(), fixture.job().getId()
         ).applicants();
 
-        assertEquals(3, applicants.size());
+        assertEquals(4, applicants.size());
         assertEquals(arrivedCancelledApplication.getId(), applicants.get(0).id());
         assertEquals(ApplicationStatus.CANCELLED_AFTER_ARRIVAL, applicants.get(0).status());
         assertEquals(0, applicants.get(0).queuePosition());
-        assertEquals(fixture.firstApplication().getId(), applicants.get(1).id());
-        assertEquals(1, applicants.get(1).queuePosition());
-        assertEquals(fixture.secondApplication().getId(), applicants.get(2).id());
-        assertEquals(2, applicants.get(2).queuePosition());
+        assertEquals(cancelledApplication.getId(), applicants.get(1).id());
+        assertEquals(ApplicationStatus.CANCELLED, applicants.get(1).status());
+        assertEquals(0, applicants.get(1).queuePosition());
+        assertEquals(fixture.firstApplication().getId(), applicants.get(2).id());
+        assertEquals(1, applicants.get(2).queuePosition());
+        assertEquals(fixture.secondApplication().getId(), applicants.get(3).id());
+        assertEquals(2, applicants.get(3).queuePosition());
     }
 
     @Test

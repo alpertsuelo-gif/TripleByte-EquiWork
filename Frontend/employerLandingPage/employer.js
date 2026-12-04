@@ -1,5 +1,6 @@
 (() => {
   let jobs = [];
+  let digitalRecordJobs = [];
   let currentView = 'active';
   const API_BASE_URL = window.EQUIWORK_API_BASE_URL || 'http://localhost:8080';
   const dashboardMessage = document.getElementById('dashboardMessage');
@@ -80,7 +81,7 @@
     try {
       response = await fetch(`${API_BASE_URL}${path}`, {
         ...options,
-        headers: { ...headers, ...options.headers },
+        headers: { ...options.headers, ...headers },
         body: options.body === undefined ? undefined : JSON.stringify(options.body)
       });
     } catch {
@@ -110,6 +111,8 @@
       error.status = response.status;
       error.authRole = 'EMPLOYER';
       error.authToken = currentToken;
+      error.requestMethod = String(options.method || 'GET').toUpperCase();
+      error.requestPath = path;
       throw error;
     }
     return payload;
@@ -151,9 +154,12 @@
       cancellationCompensationDisplay: applicant.cancellationCompensationAmount == null
         ? ''
         : formatPeso(applicant.cancellationCompensationAmount),
+      acceptedDisplay: formatTimestamp(applicant.acceptedAt),
       arrivedDisplay: formatTimestamp(applicant.arrivedAt),
       noShowDisplay: formatTimestamp(applicant.noShowAt),
       cancelledDisplay: formatTimestamp(applicant.cancelledAfterArrivalAt),
+      withdrawnDisplay: applicant.cancelledAfterArrivalAt ? '' : formatTimestamp(applicant.cancelledAt),
+      completedDisplay: formatTimestamp(applicant.completedAt),
       employeeReviewedDisplay: formatTimestamp(applicant.employeeReviewedAt),
       employerReviewedDisplay: formatTimestamp(applicant.employerReviewedAt)
     };
@@ -239,6 +245,8 @@
   const cardsContainer = document.getElementById('cardsContainer');
   const allApplicantsList = document.getElementById('allApplicantsList');
   const allApplicantTotal = document.getElementById('allApplicantTotal');
+  const applicantRecordSearch = document.getElementById('applicantRecordSearch');
+  const applicantRecordStatus = document.getElementById('applicantRecordStatus');
   const jobCountEl = document.getElementById('jobCount');
   const jobCountLabel = document.getElementById('jobCountLabel');
   const activeJobsTab = document.getElementById('activeJobsTab');
@@ -281,6 +289,11 @@
     return job.status === 'archived';
   }
 
+  function findRecordJob(jobId) {
+    const id = String(jobId);
+    return [...jobs, ...digitalRecordJobs].find(job => job.id === id);
+  }
+
   async function loadAllJobs() {
     const firstPage = await apiRequest('/api/employer/jobs?page=0&size=100');
     if (!Array.isArray(firstPage?.content)) {
@@ -308,8 +321,40 @@
       if (!Array.isArray(applicantGroups)) {
         throw new Error('The backend returned an invalid applicants response.');
       }
+      const liveApplicantGroups = applicantGroups.filter(group => !group.digitalRecord);
+      digitalRecordJobs = applicantGroups
+        .filter(group => group.digitalRecord)
+        .map(group => {
+          const period = {
+            HOURLY: 'hour',
+            DAILY: 'day',
+            PER_JOB: 'job'
+          }[group.payPeriod] || group.payPeriod || '';
+          return {
+            id: String(group.jobId),
+            title: group.jobTitle,
+            description: group.jobDescription || '',
+            location: group.location,
+            type: group.workType,
+            classification: group.classification,
+            status: 'archived',
+            postedAt: group.postedAt,
+            archivedAt: group.archivedAt,
+            posted: group.postedAt ? new Date(group.postedAt).toLocaleDateString() : 'Date unavailable',
+            pay: group.payAmount == null
+              ? 'Pay unavailable'
+              : `${group.currency || 'PHP'} ${Number(group.payAmount).toLocaleString()} / ${period}`,
+            currency: group.currency,
+            payPeriod: group.payPeriod,
+            guidelineMinimum: group.guidelineMinimum,
+            wageGuidelineVersion: group.wageGuidelineVersion,
+            sourceLabel: group.sourceLabel,
+            validationStatus: group.validationStatus,
+            applicants: normalizeApplicants(group.applicants)
+          };
+        });
       const applicantsByJob = new Map(
-        applicantGroups.map(group => [String(group.jobId), normalizeApplicants(group.applicants)])
+        liveApplicantGroups.map(group => [String(group.jobId), normalizeApplicants(group.applicants)])
       );
       jobs = allJobs.map(job => {
         const normalizedJob = normalizeJob(job);
@@ -368,9 +413,12 @@
         : formatPeso(cancellationCompensationFor(applicant.agreedPayAmount))
       : applicant.cancellationCompensationDisplay;
     const lifecycleDetails = [
+      applicant.acceptedDisplay ? `<div><strong>Accepted:</strong> ${escapeHTML(applicant.acceptedDisplay)}</div>` : '',
       applicant.arrivedDisplay ? `<div><strong>Arrival confirmed:</strong> ${escapeHTML(applicant.arrivedDisplay)}</div>` : '',
       applicant.noShowDisplay ? `<div><strong>No-show recorded:</strong> ${escapeHTML(applicant.noShowDisplay)}</div>` : '',
       applicant.cancelledDisplay ? `<div><strong>Cancelled after arrival:</strong> ${escapeHTML(applicant.cancelledDisplay)}</div>` : '',
+      applicant.withdrawnDisplay ? `<div><strong>Application cancelled:</strong> ${escapeHTML(applicant.withdrawnDisplay)}</div>` : '',
+      applicant.completedDisplay ? `<div><strong>Work completed:</strong> ${escapeHTML(applicant.completedDisplay)}</div>` : '',
       applicant.cancellationCompensationDisplay
         ? `<div><strong>30% compensation recorded:</strong> ${escapeHTML(applicant.cancellationCompensationDisplay)}</div>`
         : '',
@@ -447,8 +495,33 @@
   function renderAllApplicants() {
     if (!allApplicantsList) return;
 
-    const applicantJobs = jobs
-      .map(job => ({ job, applicants: Array.isArray(job.applicants) ? job.applicants : [] }))
+    const query = applicantRecordSearch?.value.trim().toLowerCase() || '';
+    const selectedStatus = applicantRecordStatus?.value || '';
+    const recordJobs = [...jobs, ...digitalRecordJobs];
+    const applicantJobs = recordJobs
+      .map(job => {
+        const jobMatches = !query || [
+          job.title,
+          job.location,
+          job.classification,
+          job.description,
+          job.type
+        ].some(value => String(value || '').toLowerCase().includes(query));
+        const applicants = (Array.isArray(job.applicants) ? job.applicants : [])
+          .filter(applicant => !selectedStatus || applicant.status === selectedStatus)
+          .filter(applicant => !query || jobMatches || [
+            applicant.name,
+            applicant.location,
+            applicant.experience,
+            applicant.note,
+            applicant.employeeReviewComment,
+            applicant.employerReviewComment,
+            applicant.status,
+            applicant.id,
+            applicant.agreedPayAmount
+          ].some(value => String(value || '').toLowerCase().includes(query)));
+        return { job, applicants };
+      })
       .filter(({ applicants }) => applicants.length > 0);
     const total = applicantJobs.reduce((count, item) => count + item.applicants.length, 0);
     if (allApplicantTotal) {
@@ -456,9 +529,15 @@
     }
 
     if (total === 0) {
+      const allRecordsCount = recordJobs.reduce(
+        (count, job) => count + (Array.isArray(job.applicants) ? job.applicants.length : 0),
+        0
+      );
       allApplicantsList.innerHTML = `
         <p class="applicants-empty">
-          ${jobs.length ? 'No applicants have applied to your job postings yet.' : 'Post a job to start receiving applicants.'}
+          ${allRecordsCount === 0
+            ? recordJobs.length ? 'No application records have been created for your job postings yet.' : 'Post a job to start receiving applications.'
+            : 'No application records match these filters.'}
         </p>
       `;
       return;
@@ -468,7 +547,7 @@
       <section class="applicant-job-group" aria-label="Applicants for ${escapeHTML(job.title)}">
         <header class="applicant-job-group__head">
           <h3>${escapeHTML(job.title)}</h3>
-          <span>${applicants.length} ${applicants.length === 1 ? 'applicant' : 'applicants'} · ${escapeHTML(job.location)}</span>
+          <span>${applicants.length} ${applicants.length === 1 ? 'record' : 'records'} · ${escapeHTML(job.location)} · ${escapeHTML(job.pay)} · ${job.status === 'archived' ? 'Archived' : 'Active'} · Posted ${escapeHTML(job.posted)}</span>
         </header>
         ${guidelineReferenceHtml(job)}
         <div class="applicant-list">
@@ -761,14 +840,105 @@
     }
   }
 
-  async function mutateJob(button, path, options, successMessage) {
+  async function reportJobMutationError(error, mutationSucceeded = false) {
+    if (error?.status === 409) {
+      showDashboardMessage(
+        "This job posting can't be deleted because it has application, work, or review history that must be preserved. " +
+        "It can stay archived, or you can review its history in Digital Records."
+      );
+      return;
+    }
+
+    if (error?.status !== 401) {
+      reportApiError(error);
+      return;
+    }
+
+    try {
+      await apiRequest('/api/employer/jobs?page=0&size=1');
+    } catch (sessionError) {
+      if (sessionError?.status === 401) {
+        reportApiError(sessionError);
+        return;
+      }
+      showDashboardMessage(
+        `${mutationSucceeded ? 'The job was deleted, but the dashboard refresh failed.' : error.message} ` +
+        `Could not verify the employer session: ${
+          sessionError instanceof Error ? sessionError.message : 'unknown session-check error'
+        }`
+      );
+      return;
+    }
+
+    const request = error.requestMethod && error.requestPath
+      ? `${error.requestMethod} ${error.requestPath}`
+      : 'the job update request';
+    const outcome = mutationSucceeded
+      ? `The job was deleted, but the dashboard refresh failed: ${error.message}`
+      : error.message;
+    showDashboardMessage(
+      `${outcome} The employer session is valid; the server rejected ${request}. ` +
+      'The session was left unchanged.'
+    );
+  }
+
+  async function mutateJob(button, path, options, successMessage, jobId) {
     if (button) button.disabled = true;
     showDashboardMessage('Updating job posting…', 'loading');
     try {
-      await apiRequest(path, options);
+      try {
+        await apiRequest(path, options);
+      } catch (error) {
+        const latestToken = EquiWorkAuth.getToken('EMPLOYER');
+        const requestToken = error?.authToken;
+        if (options.method === 'DELETE' && error?.status === 401) {
+          if (!requestToken || requestToken === latestToken) {
+            try {
+              await apiRequest('/api/employer/jobs?page=0&size=1');
+            } catch (sessionError) {
+              if (sessionError?.status === 401) reportApiError(sessionError);
+              else showDashboardMessage(
+                `${error.message} Could not verify the employer session: ${
+                  sessionError instanceof Error ? sessionError.message : 'unknown session-check error'
+                }`
+              );
+              return;
+            }
+          }
+
+          try {
+            await apiRequest(path, options);
+          } catch (retryError) {
+            await reportJobMutationError(retryError);
+            return;
+          }
+        } else {
+          if (options.method === 'DELETE') await reportJobMutationError(error);
+          else reportApiError(error);
+          return;
+        }
+      }
+
+      if (options.method === 'DELETE' && jobId) {
+        jobs = jobs.filter(job => job.id !== String(jobId));
+        renderJobs();
+      }
+
       await loadDashboard();
       showDashboardMessage(successMessage, 'success');
     } catch (error) {
+      if (options.method === 'DELETE' && error?.status === 401) {
+        await reportJobMutationError(error, true);
+        return;
+      }
+      if (options.method === 'DELETE') {
+        showDashboardMessage(
+          `The job was deleted, but the dashboard could not refresh: ${
+            error instanceof Error ? error.message : 'unknown refresh error'
+          } The job was removed from this view. Refresh the page to reload history.`
+        );
+        return;
+      }
       reportApiError(error);
     } finally {
       if (button) button.disabled = false;
@@ -783,7 +953,8 @@
         archiveBtn,
         `/api/employer/jobs/${encodeURIComponent(archiveBtn.dataset.archiveJob)}`,
         { method: 'PATCH', body: { status: 'ARCHIVED' } },
-        'Job posting moved to history.'
+        'Job posting moved to history.',
+        archiveBtn.dataset.archiveJob
       );
       return;
     }
@@ -795,7 +966,8 @@
         restoreBtn,
         `/api/employer/jobs/${encodeURIComponent(restoreBtn.dataset.restoreJob)}`,
         { method: 'PATCH', body: { status: 'ACTIVE' } },
-        'Job posting restored to active listings.'
+        'Job posting restored to active listings.',
+        restoreBtn.dataset.restoreJob
       );
       return;
     }
@@ -810,7 +982,8 @@
         deleteBtn,
         `/api/employer/jobs/${encodeURIComponent(job.id)}`,
         { method: 'DELETE' },
-        'Archived job posting deleted.'
+        'Archived posting removed; its application history remains in Digital Records.',
+        job.id
       );
       return;
     }
@@ -840,7 +1013,7 @@
 
   async function refreshApplicants(jobId) {
     await loadDashboard();
-    const refreshedJob = jobs.find(item => item.id === jobId);
+    const refreshedJob = findRecordJob(jobId);
     if (refreshedJob && overlay?.classList.contains('is-open')) {
       if (dApplicantCount) dApplicantCount.textContent = String(refreshedJob.applicants.length);
       renderDrawerApplicants(refreshedJob);
@@ -894,7 +1067,7 @@
 
   async function submitEmployeeReview(form) {
     const { jobId, appId } = form.dataset;
-    const job = jobs.find(item => item.id === jobId);
+    const job = findRecordJob(jobId);
     const applicant = job?.applicants.find(item => item.id === appId);
     const formData = new FormData(form);
     const rating = Number(formData.get('rating'));
@@ -939,6 +1112,8 @@
   allApplicantsList?.addEventListener('click', handleApplicantAction);
   dApplicantList?.addEventListener('submit', handleApplicantReviewSubmit);
   allApplicantsList?.addEventListener('submit', handleApplicantReviewSubmit);
+  applicantRecordSearch?.addEventListener('input', renderAllApplicants);
+  applicantRecordStatus?.addEventListener('change', renderAllApplicants);
 
   function closeDrawer() {
     overlay?.classList.remove('is-open');
@@ -1086,7 +1261,7 @@
     const showApplicants = section === 'applicants';
     if (jobPostingsView) jobPostingsView.hidden = showApplicants;
     if (applicantsView) applicantsView.hidden = !showApplicants;
-    if (pageTitle) pageTitle.textContent = showApplicants ? 'Applicants' : 'My Job Postings';
+    if (pageTitle) pageTitle.textContent = showApplicants ? 'Digital Records' : 'My Job Postings';
 
     if (sidebar && sidebarBubble) {
       const sidebarRect = sidebar.getBoundingClientRect();

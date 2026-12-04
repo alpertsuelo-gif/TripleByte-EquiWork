@@ -2,6 +2,8 @@ package com.equiowork.backend.employerlanding;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -24,8 +26,11 @@ import org.springframework.test.web.servlet.MockMvc;
 import com.equiowork.backend.model.Company;
 import com.equiowork.backend.model.Employee;
 import com.equiowork.backend.model.Employer;
+import com.equiowork.backend.model.SavedJob;
 import com.equiowork.backend.repository.AccountRepository;
 import com.equiowork.backend.repository.CompanyRepository;
+import com.equiowork.backend.repository.JobPostingRepository;
+import com.equiowork.backend.repository.SavedJobRepository;
 import com.equiowork.backend.security.JwtUtil;
 
 @SpringBootTest
@@ -41,8 +46,15 @@ class UnifiedJobWorkflowIntegrationTest {
     @Autowired
     private CompanyRepository companyRepository;
 
+    @Autowired
+    private JobPostingRepository jobPostingRepository;
+
+    @Autowired
+    private SavedJobRepository savedJobRepository;
+
     private String employerToken;
     private String employeeToken;
+    private Employee employee;
 
     @BeforeEach
     void setUp() {
@@ -59,7 +71,7 @@ class UnifiedJobWorkflowIntegrationTest {
         company.setOwner(employer);
         companyRepository.save(company);
 
-        Employee employee = new Employee();
+        employee = new Employee();
         employee.setEmail("unified-employee-" + suffix + "@equiwork.test");
         employee.setPasswordHash("test-hash");
         employee.setFirstName("Alex");
@@ -178,6 +190,390 @@ class UnifiedJobWorkflowIntegrationTest {
             .andExpect(jsonPath("$[0].status").value("ACCEPTED"))
             .andExpect(jsonPath("$[0].guidelineMinimum").value(560.00))
             .andExpect(jsonPath("$[0].sourceLabel").value("EquiWork demo guideline"));
+    }
+
+    @Test
+    void employerCanDeleteArchivedPostingAndRefreshHistoryWithEmployerSession() throws Exception {
+        String jobResponse = mockMvc.perform(post("/api/employer/jobs")
+                .header("Authorization", "Bearer " + employerToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {
+                      "title": "Archived task to delete",
+                      "location": "Batangas City",
+                      "payAmount": 560,
+                      "currency": "PHP",
+                      "payPeriod": "DAILY",
+                      "workType": "Daily",
+                      "classification": "Construction & Trades",
+                      "description": "A job posting used to verify archived deletion."
+                    }
+                    """))
+            .andExpect(status().isCreated())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+        long jobId = com.fasterxml.jackson.databind.json.JsonMapper.builder().build()
+            .readTree(jobResponse).get("id").asLong();
+
+        mockMvc.perform(patch("/api/employer/jobs/{jobId}", jobId)
+                .header("Authorization", "Bearer " + employerToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"ARCHIVED\"}"))
+            .andExpect(status().isOk());
+
+        SavedJob savedJob = new SavedJob();
+        savedJob.setEmployee(employee);
+        savedJob.setJob(jobPostingRepository.findById(jobId).orElseThrow());
+        savedJobRepository.save(savedJob);
+
+        mockMvc.perform(delete("/api/employer/jobs/{jobId}", jobId))
+            .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(delete("/api/employer/jobs/{jobId}", jobId)
+                .header("Authorization", "Bearer " + employeeToken))
+            .andExpect(status().isForbidden());
+
+        mockMvc.perform(delete("/api/employer/jobs/{jobId}", jobId)
+                .header("Authorization", "Bearer " + employerToken))
+            .andExpect(status().isNoContent());
+
+        assertTrue(savedJobRepository.findByEmployeeAndJobId(employee, jobId).isEmpty());
+
+        mockMvc.perform(get("/api/employer/jobs?page=0&size=1")
+                .header("Authorization", "Bearer " + employerToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content.length()").value(0))
+            .andExpect(jsonPath("$.totalElements").value(0));
+    }
+
+    @Test
+    void digitalRecordRetrievalIncludesArchivedPostingLifecycleCompensationAndReviews() throws Exception {
+        String jobResponse = mockMvc.perform(post("/api/employer/jobs")
+                .header("Authorization", "Bearer " + employerToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {
+                      "title": "Historical record task",
+                      "location": "Batangas City",
+                      "payAmount": 560,
+                      "currency": "PHP",
+                      "payPeriod": "DAILY",
+                      "workType": "Daily",
+                      "classification": "Construction & Trades",
+                      "description": "A task retained for digital records."
+                    }
+                    """))
+            .andExpect(status().isCreated())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+        long jobId = com.fasterxml.jackson.databind.json.JsonMapper.builder().build()
+            .readTree(jobResponse).get("id").asLong();
+
+        String applicationResponse = mockMvc.perform(post("/api/employee/applications/{jobId}", jobId)
+                .header("Authorization", "Bearer " + employeeToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"coverNote\":\"Available this week\"}"))
+            .andExpect(status().isCreated())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+        long applicationId = com.fasterxml.jackson.databind.json.JsonMapper.builder().build()
+            .readTree(applicationResponse).get("id").asLong();
+
+        mockMvc.perform(patch(
+                "/api/employer/jobs/{jobId}/applicants/{applicationId}", jobId, applicationId)
+                .header("Authorization", "Bearer " + employerToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"ACCEPTED\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.agreedPayAmount").value(560.00))
+            .andExpect(jsonPath("$.acceptedAt").isNotEmpty());
+
+        mockMvc.perform(post(
+                "/api/employer/jobs/{jobId}/applicants/{applicationId}/arrival", jobId, applicationId)
+                .header("Authorization", "Bearer " + employerToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.arrivedAt").isNotEmpty());
+
+        mockMvc.perform(post(
+                "/api/employer/jobs/{jobId}/applicants/{applicationId}/complete", jobId, applicationId)
+                .header("Authorization", "Bearer " + employerToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.completedAt").isNotEmpty());
+
+        mockMvc.perform(post("/api/employee/applications/{applicationId}/review", applicationId)
+                .header("Authorization", "Bearer " + employeeToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"rating\":5,\"comment\":\"Clear instructions.\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.employeeReviewedAt").isNotEmpty());
+
+        mockMvc.perform(post("/api/employer/applications/{applicationId}/review", applicationId)
+                .header("Authorization", "Bearer " + employerToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"rating\":4,\"comment\":\"Reliable work.\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.employerReviewedAt").isNotEmpty());
+
+        mockMvc.perform(patch("/api/employer/jobs/{jobId}", jobId)
+                .header("Authorization", "Bearer " + employerToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"ARCHIVED\"}"))
+            .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/employee/applications")
+                .header("Authorization", "Bearer " + employeeToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].jobTitle").value("Historical record task"))
+            .andExpect(jsonPath("$[0].jobDescription").value("A task retained for digital records."))
+            .andExpect(jsonPath("$[0].jobLocation").value("Batangas City"))
+            .andExpect(jsonPath("$[0].jobWorkType").value("Daily"))
+            .andExpect(jsonPath("$[0].jobClassification").value("Construction & Trades"))
+            .andExpect(jsonPath("$[0].jobPayAmount").value(560.00))
+            .andExpect(jsonPath("$[0].jobPayUnit").value("day"))
+            .andExpect(jsonPath("$[0].jobCurrency").value("PHP"))
+            .andExpect(jsonPath("$[0].jobPostingStatus").value("ARCHIVED"))
+            .andExpect(jsonPath("$[0].jobPostedAt").isNotEmpty())
+            .andExpect(jsonPath("$[0].jobArchivedAt").isNotEmpty())
+            .andExpect(jsonPath("$[0].companyName").value("Unified Workflow Company"))
+            .andExpect(jsonPath("$[0].agreedPayAmount").value(560.00))
+            .andExpect(jsonPath("$[0].acceptedAt").isNotEmpty())
+            .andExpect(jsonPath("$[0].arrivedAt").isNotEmpty())
+            .andExpect(jsonPath("$[0].completedAt").isNotEmpty())
+            .andExpect(jsonPath("$[0].employeeReviewRating").value(5))
+            .andExpect(jsonPath("$[0].employerReviewRating").value(4));
+
+        mockMvc.perform(get("/api/employer/applicants")
+                .header("Authorization", "Bearer " + employerToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].jobTitle").value("Historical record task"))
+            .andExpect(jsonPath("$[0].applicants[0].status").value("COMPLETED"))
+            .andExpect(jsonPath("$[0].applicants[0].agreedPayAmount").value(560.00))
+            .andExpect(jsonPath("$[0].applicants[0].completedAt").isNotEmpty())
+            .andExpect(jsonPath("$[0].applicants[0].employeeReviewRating").value(5))
+            .andExpect(jsonPath("$[0].applicants[0].employerReviewRating").value(4));
+    }
+
+    @Test
+    void completedArchivedPostingCanBeDeletedWithoutLosingDigitalRecordsOrReviews() throws Exception {
+        AcceptedApplication accepted = createAcceptedApplication();
+
+        mockMvc.perform(post(
+                "/api/employer/jobs/{jobId}/applicants/{applicationId}/arrival",
+                accepted.jobId(), accepted.applicationId())
+                .header("Authorization", "Bearer " + employerToken))
+            .andExpect(status().isOk());
+
+        mockMvc.perform(post(
+                "/api/employer/jobs/{jobId}/applicants/{applicationId}/complete",
+                accepted.jobId(), accepted.applicationId())
+                .header("Authorization", "Bearer " + employerToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("COMPLETED"));
+
+        mockMvc.perform(post("/api/employee/applications/{applicationId}/review", accepted.applicationId())
+                .header("Authorization", "Bearer " + employeeToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"rating\":5,\"comment\":\"Clear instructions.\"}"))
+            .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/employer/applications/{applicationId}/review", accepted.applicationId())
+                .header("Authorization", "Bearer " + employerToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"rating\":4,\"comment\":\"Reliable work.\"}"))
+            .andExpect(status().isOk());
+
+        mockMvc.perform(patch("/api/employer/jobs/{jobId}", accepted.jobId())
+                .header("Authorization", "Bearer " + employerToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"ARCHIVED\"}"))
+            .andExpect(status().isOk());
+
+        mockMvc.perform(delete("/api/employer/jobs/{jobId}", accepted.jobId())
+                .header("Authorization", "Bearer " + employerToken))
+            .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/employer/jobs")
+                .header("Authorization", "Bearer " + employerToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content.length()").value(0));
+
+        mockMvc.perform(get("/api/employee/applications")
+                .header("Authorization", "Bearer " + employeeToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].status").value("COMPLETED"))
+            .andExpect(jsonPath("$[0].jobTitle").value("Lifecycle workflow task"))
+            .andExpect(jsonPath("$[0].jobDescription").value("A task for lifecycle integration testing."))
+            .andExpect(jsonPath("$[0].jobLocation").value("Batangas City"))
+            .andExpect(jsonPath("$[0].jobPayAmount").value(560.00))
+            .andExpect(jsonPath("$[0].companyName").value("Unified Workflow Company"))
+            .andExpect(jsonPath("$[0].jobPostingStatus").value("ARCHIVED"))
+            .andExpect(jsonPath("$[0].digitalRecord").value(true))
+            .andExpect(jsonPath("$[0].acceptedAt").isNotEmpty())
+            .andExpect(jsonPath("$[0].arrivedAt").isNotEmpty())
+            .andExpect(jsonPath("$[0].completedAt").isNotEmpty())
+            .andExpect(jsonPath("$[0].queuePosition").value(1))
+            .andExpect(jsonPath("$[0].employeeReviewRating").value(5))
+            .andExpect(jsonPath("$[0].employerReviewRating").value(4));
+
+        mockMvc.perform(get("/api/employee/profile")
+                .header("Authorization", "Bearer " + employeeToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.reviewSummary.reviewCount").value(1))
+            .andExpect(jsonPath("$.reviewSummary.averageRating").value(4.0));
+
+        mockMvc.perform(get("/api/employer/applicants")
+                .header("Authorization", "Bearer " + employerToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].digitalRecord").value(true))
+            .andExpect(jsonPath("$[0].jobTitle").value("Lifecycle workflow task"))
+            .andExpect(jsonPath("$[0].jobDescription").value("A task for lifecycle integration testing."))
+            .andExpect(jsonPath("$[0].postedAt").isNotEmpty())
+            .andExpect(jsonPath("$[0].applicants[0].queuePosition").value(1))
+            .andExpect(jsonPath("$[0].applicants[0].status").value("COMPLETED"))
+            .andExpect(jsonPath("$[0].applicants[0].employeeReviewRating").value(5))
+            .andExpect(jsonPath("$[0].applicants[0].employerReviewRating").value(4));
+
+        mockMvc.perform(post("/api/employer/applications/{applicationId}/review", accepted.applicationId())
+                .header("Authorization", "Bearer " + employerToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"rating\":3,\"comment\":\"Duplicate.\"}"))
+            .andExpect(status().isConflict());
+
+        mockMvc.perform(get("/api/employer/profile")
+                .header("Authorization", "Bearer " + employerToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.reviewSummary.reviewCount").value(1))
+            .andExpect(jsonPath("$.reviewSummary.averageRating").value(5.0));
+    }
+
+    @Test
+    void archivedPostingWithNonTerminalApplicationsCannotBeDeleted() throws Exception {
+        AcceptedApplication accepted = createAcceptedApplication();
+        mockMvc.perform(patch("/api/employer/jobs/{jobId}", accepted.jobId())
+                .header("Authorization", "Bearer " + employerToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"ARCHIVED\"}"))
+            .andExpect(status().isOk());
+
+        mockMvc.perform(delete("/api/employer/jobs/{jobId}", accepted.jobId())
+                .header("Authorization", "Bearer " + employerToken))
+            .andExpect(status().isConflict());
+
+        mockMvc.perform(get("/api/employer/jobs")
+                .header("Authorization", "Bearer " + employerToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content.length()").value(1))
+            .andExpect(jsonPath("$.content[0].status").value("ARCHIVED"));
+
+        mockMvc.perform(get("/api/employee/applications")
+                .header("Authorization", "Bearer " + employeeToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].status").value("ACCEPTED"))
+            .andExpect(jsonPath("$[0].jobTitle").value("Lifecycle workflow task"));
+    }
+
+    @Test
+    void deletedPostingSnapshotRetainsAfterArrivalCompensationAndReviewEligibility() throws Exception {
+        AcceptedApplication accepted = createAcceptedApplication("560.05");
+
+        mockMvc.perform(post(
+                "/api/employer/jobs/{jobId}/applicants/{applicationId}/arrival",
+                accepted.jobId(), accepted.applicationId())
+                .header("Authorization", "Bearer " + employerToken))
+            .andExpect(status().isOk());
+
+        mockMvc.perform(post(
+                "/api/employer/jobs/{jobId}/applicants/{applicationId}/cancel-after-arrival",
+                accepted.jobId(), accepted.applicationId())
+                .header("Authorization", "Bearer " + employerToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("CANCELLED_AFTER_ARRIVAL"))
+            .andExpect(jsonPath("$.cancellationCompensationAmount").value(168.02));
+
+        mockMvc.perform(patch("/api/employer/jobs/{jobId}", accepted.jobId())
+                .header("Authorization", "Bearer " + employerToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"ARCHIVED\"}"))
+            .andExpect(status().isOk());
+
+        mockMvc.perform(delete("/api/employer/jobs/{jobId}", accepted.jobId())
+                .header("Authorization", "Bearer " + employerToken))
+            .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/employee/applications")
+                .header("Authorization", "Bearer " + employeeToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].status").value("CANCELLED_AFTER_ARRIVAL"))
+            .andExpect(jsonPath("$[0].agreedPayAmount").value(560.05))
+            .andExpect(jsonPath("$[0].cancellationCompensationAmount").value(168.02))
+            .andExpect(jsonPath("$[0].jobPostingStatus").value("ARCHIVED"));
+
+        mockMvc.perform(post("/api/employee/applications/{applicationId}/review", accepted.applicationId())
+                .header("Authorization", "Bearer " + employeeToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"rating\":5,\"comment\":\"Fair communication.\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.employeeReviewRating").value(5));
+
+        mockMvc.perform(get("/api/employer/applicants")
+                .header("Authorization", "Bearer " + employerToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].digitalRecord").value(true))
+            .andExpect(jsonPath("$[0].applicants[0].status").value("CANCELLED_AFTER_ARRIVAL"))
+            .andExpect(jsonPath("$[0].applicants[0].cancellationCompensationAmount").value(168.02))
+            .andExpect(jsonPath("$[0].applicants[0].employeeReviewRating").value(5));
+    }
+
+    @Test
+    void employerAndEmployeeRecordsRetainWithdrawnApplicationAndTimestamp() throws Exception {
+        String jobResponse = mockMvc.perform(post("/api/employer/jobs")
+                .header("Authorization", "Bearer " + employerToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {
+                      "title": "Withdrawn application record",
+                      "location": "Batangas City",
+                      "payAmount": 560,
+                      "currency": "PHP",
+                      "payPeriod": "DAILY",
+                      "workType": "Daily",
+                      "classification": "Construction & Trades",
+                      "description": "A pending application that is withdrawn."
+                    }
+                    """))
+            .andExpect(status().isCreated())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+        long jobId = com.fasterxml.jackson.databind.json.JsonMapper.builder().build()
+            .readTree(jobResponse).get("id").asLong();
+
+        mockMvc.perform(post("/api/employee/applications/{jobId}", jobId)
+                .header("Authorization", "Bearer " + employeeToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"coverNote\":\"Available this week\"}"))
+            .andExpect(status().isCreated());
+
+        mockMvc.perform(delete("/api/employee/applications/{jobId}", jobId)
+                .header("Authorization", "Bearer " + employeeToken))
+            .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/employee/applications")
+                .header("Authorization", "Bearer " + employeeToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].status").value("CANCELLED"))
+            .andExpect(jsonPath("$[0].cancelledAt").isNotEmpty())
+            .andExpect(jsonPath("$[0].jobTitle").value("Withdrawn application record"));
+
+        mockMvc.perform(get("/api/employer/applicants")
+                .header("Authorization", "Bearer " + employerToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].applicants[0].status").value("CANCELLED"))
+            .andExpect(jsonPath("$[0].applicants[0].cancelledAt").isNotEmpty())
+            .andExpect(jsonPath("$[0].applicants[0].queuePosition").value(0));
     }
 
     @Test

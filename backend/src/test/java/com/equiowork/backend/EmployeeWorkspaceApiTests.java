@@ -253,7 +253,8 @@ class EmployeeWorkspaceApiTests {
         mockMvc.perform(get("/api/employee/applications")
                 .header("Authorization", "Bearer " + employeeToken))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$[0].status").value("CANCELLED"));
+            .andExpect(jsonPath("$[0].status").value("CANCELLED"))
+            .andExpect(jsonPath("$[0].cancelledAt").isNotEmpty());
     }
 
     @Test

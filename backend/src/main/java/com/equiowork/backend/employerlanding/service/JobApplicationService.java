@@ -148,10 +148,12 @@ public class JobApplicationService {
         if (agreedPay == null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Agreed pay is not recorded for this application.");
         }
+        Instant cancelledAt = Instant.now();
         application.setCancellationCompensationAmount(
             agreedPay.multiply(new BigDecimal("0.30")).setScale(2, RoundingMode.HALF_UP)
         );
-        application.setCancelledAfterArrivalAt(Instant.now());
+        application.setCancelledAt(cancelledAt);
+        application.setCancelledAfterArrivalAt(cancelledAt);
         application.setStatus(JobApplication.Status.CANCELLED_AFTER_ARRIVAL);
         return toResponse(application);
     }
@@ -173,6 +175,7 @@ public class JobApplicationService {
             JobApplication.Status.IN_PROGRESS,
             "Only an applicant with confirmed arrival can be marked as completed."
         );
+        application.setCompletedAt(Instant.now());
         application.setStatus(JobApplication.Status.COMPLETED);
         return toResponse(application);
     }
@@ -214,8 +217,10 @@ public class JobApplicationService {
         }
         JobApplication application = applicationRepository.findForUpdateById(applicationId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Application not found."));
-        if (application.getJob().getEmployer() == null
-            || !application.getJob().getEmployer().getId().equals(employerId)) {
+        Employer jobEmployer = application.getJob() != null
+            ? application.getJob().getEmployer()
+            : application.getDigitalRecord() == null ? null : application.getDigitalRecord().getEmployer();
+        if (jobEmployer == null || !jobEmployer.getId().equals(employerId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the job employer can review this applicant.");
         }
         if (application.getStatus() != JobApplication.Status.NO_SHOW
@@ -242,9 +247,19 @@ public class JobApplicationService {
     }
 
     private ApplicantResponse toResponse(JobApplication application) {
-        List<JobApplication> queue = applicationRepository.findByJob_IdOrderByAppliedAtAscIdAsc(
-            application.getJob().getId()
-        ).stream().filter(item -> !isCancelled(item)).toList();
+        List<JobApplication> queue;
+        if (application.getJob() != null) {
+            queue = applicationRepository.findByJob_IdOrderByAppliedAtAscIdAsc(
+                application.getJob().getId()
+            );
+        } else if (application.getDigitalRecord() != null) {
+            queue = applicationRepository.findByDigitalRecord_IdOrderByAppliedAtAscIdAsc(
+                application.getDigitalRecord().getId()
+            );
+        } else {
+            throw new IllegalStateException("Application is not attached to a job or digital record.");
+        }
+        queue = queue.stream().filter(item -> !isCancelled(item)).toList();
         int position = queue.indexOf(application) + 1;
         return employerJobService.toApplicantResponse(application, Math.max(position, 0));
     }

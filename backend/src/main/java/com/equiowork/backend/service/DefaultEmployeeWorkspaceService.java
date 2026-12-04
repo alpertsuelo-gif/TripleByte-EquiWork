@@ -110,10 +110,15 @@ public class DefaultEmployeeWorkspaceService implements EmployeeWorkspaceService
             .findByEmployee_IdAndEmployerReviewRatingIsNotNullOrderByEmployerReviewedAtDescIdDesc(employee.getId())
             .stream()
             .map(application -> {
-                var employer = application.getJob().getEmployer();
+                var job = application.getJob();
+                var record = application.getDigitalRecord();
+                if (job == null && record == null) {
+                    throw new IllegalStateException("Reviewed application is not attached to a job or digital record.");
+                }
+                var employer = job == null ? record.getEmployer() : job.getEmployer();
                 return new ProfileReview(
                     application.getId(),
-                    application.getJob().getTitle(),
+                    job == null ? record.getTitle() : job.getTitle(),
                     reviewerName(
                         employer == null ? null : employer.getFirstName(),
                         employer == null ? null : employer.getLastName(),

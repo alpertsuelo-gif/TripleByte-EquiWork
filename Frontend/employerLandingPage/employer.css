@@ -1419,6 +1419,32 @@ body.nav-open {
     font-size: .85rem;
 }
 
+.applicant-record-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(180px, 240px);
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.applicant-record-filters label {
+    display: grid;
+    gap: 6px;
+    color: var(--ink-soft);
+    font-size: .76rem;
+    font-weight: 600;
+}
+
+.applicant-record-filters input,
+.applicant-record-filters select {
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--glass-card);
+    color: var(--ink);
+}
+
 .all-applicants-list {
     display: grid;
     gap: 18px;
@@ -1449,6 +1475,7 @@ body.nav-open {
 .applicant-job-group__head span {
     color: var(--muted);
     font-size: .76rem;
+    text-align: right;
 }
 
 .applicants-empty {

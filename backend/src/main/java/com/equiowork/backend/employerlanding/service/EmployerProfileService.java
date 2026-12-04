@@ -129,20 +129,27 @@ public class EmployerProfileService {
 
     private ProfileReviewSummary reviewSummary(Employer employer) {
         java.util.List<ProfileReview> reviews = applicationRepository
-            .findByJob_Employer_IdAndEmployeeReviewRatingIsNotNullOrderByEmployeeReviewedAtDescIdDesc(employer.getId())
+            .findEmployeeReviewsForEmployer(employer.getId())
             .stream()
-            .map(application -> new ProfileReview(
-                application.getId(),
-                application.getJob().getTitle(),
-                reviewerName(
-                    application.getEmployee().getFirstName(),
-                    application.getEmployee().getLastName(),
-                    "Employee"
-                ),
-                application.getEmployeeReviewRating(),
-                application.getEmployeeReviewComment(),
-                application.getEmployeeReviewedAt()
-            ))
+            .map(application -> {
+                var job = application.getJob();
+                var record = application.getDigitalRecord();
+                if (job == null && record == null) {
+                    throw new IllegalStateException("Reviewed application is not attached to a job or digital record.");
+                }
+                return new ProfileReview(
+                    application.getId(),
+                    job == null ? record.getTitle() : job.getTitle(),
+                    reviewerName(
+                        application.getEmployee().getFirstName(),
+                        application.getEmployee().getLastName(),
+                        "Employee"
+                    ),
+                    application.getEmployeeReviewRating(),
+                    application.getEmployeeReviewComment(),
+                    application.getEmployeeReviewedAt()
+                );
+            })
             .toList();
         return ProfileReviewSummary.from(reviews);
     }

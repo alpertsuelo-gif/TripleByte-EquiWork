@@ -25,6 +25,7 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
     Optional<JobApplication> findByEmployeeAndJobId(Employee employee, Long jobId);
     List<JobApplication> findByJob_IdOrderByAppliedAtAscIdAsc(Long jobId);
     List<JobApplication> findByJob_Employer_IdOrderByAppliedAtAscIdAsc(Long employerId);
+    List<JobApplication> findByDigitalRecord_IdOrderByAppliedAtAscIdAsc(Long digitalRecordId);
     Optional<JobApplication> findByIdAndJob_Id(Long applicationId, Long jobId);
     boolean existsByJob_IdAndEmployee_Id(Long jobId, Long employeeId);
     long countByJob_Id(Long jobId);
@@ -44,4 +45,14 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
         @Param("applicationId") Long applicationId,
         @Param("jobId") Long jobId
     );
+
+    @Query("""
+        select application from JobApplication application
+        left join application.job liveJob
+        left join application.digitalRecord digitalRecord
+        where application.employeeReviewRating is not null
+          and (liveJob.employer.id = :employerId or digitalRecord.employer.id = :employerId)
+        order by application.employeeReviewedAt desc, application.id desc
+        """)
+    List<JobApplication> findEmployeeReviewsForEmployer(@Param("employerId") Long employerId);
 }
