@@ -157,13 +157,12 @@ Screenshots of the EquiWork application will be added here to demonstrate its us
 
 The following are potential limitations and constraints of the system:
 
-1. **Predefined Compensation Guidelines:** The compensation validation system relies on predefined guidelines and does not constitute an official wage determination.
-2. **Skill-Based Matching Constraints:** Matching accuracy depends on the accuracy and completeness of user-provided skills and job requirements.
-3. **FCFS Allocation:** The system prioritizes submitted applicants based on timestamps; it does not evaluate applicant suitability as part of the queue.
-4. **Automatic Matching and Capacity:** Skill-based automatic applications and job slot limits are not implemented; workers apply manually, and employers accept in FCFS order.
-5. **User-Provided Information:** The reliability of job listings and worker profiles depends on the accuracy of submitted information.
-6. **Internet Dependency:** Access to the deployed web-based platform requires an internet connection.
-7. **Scope of Employment:** The system focuses on informal and short-term job opportunities rather than comprehensive professional recruitment.
+1. **Static Compensation Guidelines**: The wage check feature utilizes fixed benchmark criteria instead of live regional adjustments or legally binding minimum wage metrics.
+2. **Manual Skill Matching Bounds**: Pairing effectiveness relies entirely on user-provided qualifications and task entries rather than automated predictive modeling algorithms.
+3. **FCFS Allocation Trade-Offs**: Ordering qualified applicants by submission time maintains order and clarity, yet it might pass over applicants possessing higher expertise.
+4. **Dependence on User Accuracy**: Posting and profile validity rely on self-reported details, as third-party background screening falls outside current system parameters.
+5. **Web-Only Network Requirements**: Accessing the web system demands an active internet connection via a browser, with offline functionality and standalone mobile apps currently unsupported.
+
 
 ## 11. Future Improvements
 
