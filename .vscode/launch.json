@@ -8,6 +8,13 @@
       "mainClass": "com.equiowork.backend.BackendApplication",
       "projectName": "backend",
       "preLaunchTask": "Java Debug: Maven Compile"
+    },
+    {
+      "type": "java",
+      "name": "Attach to EquiWork Backend",
+      "request": "attach",
+      "hostName": "localhost",
+      "port": 5005
     }
   ]
 }

@@ -15,6 +15,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+
 import com.equiowork.backend.employerlanding.model.ApplicationStatus;
 import com.equiowork.backend.employerlanding.model.JobApplication;
 import com.equiowork.backend.employerlanding.model.JobPosting;
@@ -57,6 +60,9 @@ class EmployerFeatureIntegrationTest {
 
     @Autowired
     private CompanyRepository companyRepository;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     @Test
     void seededWageGuidelinesAllowAtMinimumAndRejectBelowMinimum() {
@@ -147,6 +153,14 @@ class EmployerFeatureIntegrationTest {
         assertEquals("+63 9170000000", updated.fullPhoneNumber());
         assertEquals("Batangas", updated.companyLocation());
         assertTrue(updated.token() != null && !updated.token().isBlank());
+
+        entityManager.flush();
+        entityManager.clear();
+        var reloaded = employerProfileService.getProfile(savedEmployer.getId());
+        assertEquals("taylor.updated@example.test", reloaded.email());
+        assertEquals("Taylor Employer", reloaded.name());
+        assertEquals("Updated Company", reloaded.companyName());
+        assertEquals("+63 9170000000", reloaded.fullPhoneNumber());
     }
 
     private Fixture createFixture(String prefix) {

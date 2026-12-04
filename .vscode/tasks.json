@@ -4,8 +4,9 @@
     {
       "label": "Java Debug: Maven Compile",
       "type": "shell",
-      "command": "./mvnw",
+      "command": "bash",
       "args": [
+        "./mvnw",
         "compile"
       ],
       "options": {
@@ -15,6 +16,40 @@
         "$javac"
       ],
       "group": "build"
+    },
+    {
+      "label": "Start EquiWork Backend",
+      "type": "process",
+      "command": "bash",
+      "args": [
+        "./mvnw",
+        "spring-boot:run",
+        "-Dspring-boot.run.jvmArguments=-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/backend"
+      },
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "custom",
+        "pattern": {
+          "regexp": "^$"
+        },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "^\\[INFO\\] Scanning for projects\\.\\.\\.",
+          "endsPattern": "Started BackendApplication"
+        }
+      },
+      "presentation": {
+        "reveal": "silent",
+        "panel": "dedicated",
+        "clear": false
+      },
+      "runOptions": {
+        "runOn": "folderOpen",
+        "instanceLimit": 1
+      }
     }
   ]
 }
