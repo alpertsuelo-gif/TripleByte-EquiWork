@@ -732,7 +732,7 @@
             <!-- LEFT SIDEBAR CARD -->
             <aside class="card-panel profile-summary-card">
                 <div class="profile-avatar-circle" id="avatarInitials">JD</div>
-                <h2 class="worker-name" id="displayWorkerName">Juan Dela Cruz</h2>
+                <h2 class="worker-name" id="displayWorkerName">Employee</h2>
                 <p class="worker-role" id="displayWorkerLocation">Batangas City • Odd Job Worker</p>
 
                 <div class="verified-pill">
@@ -775,7 +775,7 @@
                     <div class="form-grid-2">
                         <div class="field-group">
                             <label class="field-label" for="fullNameInput">Full Name</label>
-                            <input type="text" id="fullNameInput" class="field-input" value="Juan Dela Cruz">
+                            <input type="text" id="fullNameInput" class="field-input" value="">
                         </div>
                         <div class="field-group">
                             <label class="field-label" for="phoneInput">Mobile Number (GCash / SMS)</label>
@@ -882,20 +882,40 @@
         }
 
         function populateProfile(profile) {
+            const name = profile.name || [profile.firstName, profile.lastName].filter(Boolean).join(" ");
             document.getElementById("fullNameInput").value =
-                [profile.firstName, profile.lastName].filter(Boolean).join(" ");
+                name;
             document.getElementById("phoneInput").value = profile.mobileNumber || "";
             document.getElementById("cityInput").value = profile.profileLocation || "";
             document.getElementById("expectedRateInput").value = profile.expectedSalary || "";
             document.getElementById("bioInput").value = profile.bio || "";
             document.getElementById("availabilityToggle").checked = profile.available;
             skills = profile.skills || [];
-            updateProfileSummary(profile.firstName, profile.lastName, profile.profileLocation);
             renderSkills();
+            updateProfileSummary(profile.firstName, profile.lastName, profile.profileLocation, name);
+            const user = readStoredUser();
+            localStorage.setItem("equiwork_user", JSON.stringify({
+                ...user,
+                userId: profile.id ?? user.userId,
+                email: profile.email ?? user.email,
+                role: "EMPLOYEE",
+                firstName: profile.firstName || "",
+                lastName: profile.lastName || "",
+                name
+            }));
         }
 
-        function updateProfileSummary(firstName, lastName, location) {
-            const name = [firstName, lastName].filter(Boolean).join(" ") || "Employee";
+        function readStoredUser() {
+            try {
+                const user = JSON.parse(localStorage.getItem("equiwork_user") || "null");
+                return user && typeof user === "object" && !Array.isArray(user) ? user : {};
+            } catch {
+                return {};
+            }
+        }
+
+        function updateProfileSummary(firstName, lastName, location, displayName) {
+            const name = [firstName, lastName].filter(Boolean).join(" ") || displayName || "Employee";
             document.getElementById("displayWorkerName").textContent = name;
             document.getElementById("displayWorkerLocation").textContent =
                 `${location || "Location not set"} • Odd Job Worker`;
@@ -1022,6 +1042,13 @@
         });
 
         renderSkills();
+        const storedUser = readStoredUser();
+        const storedName = storedUser.name
+            || [storedUser.firstName, storedUser.lastName].filter(Boolean).join(" ");
+        if (storedName) {
+            document.getElementById("fullNameInput").value = storedName;
+            updateProfileSummary(storedUser.firstName, storedUser.lastName, "", storedName);
+        }
         if (localStorage.getItem("equiwork_jwt")) {
             employeeApi("/profile")
                 .then(populateProfile)
