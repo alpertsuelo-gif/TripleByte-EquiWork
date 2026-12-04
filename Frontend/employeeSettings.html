@@ -535,6 +535,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="ui-polish.css" />
 </head>
 
 <body>
@@ -735,6 +736,7 @@
     <div class="toast-container" id="toastContainer"></div>
 
     <script src="auth.js?v=role-scoped-auth-data"></script>
+    <script src="ui.js"></script>
     <script>
         function closeAllDropdowns(except) {
             document.querySelectorAll(".dd.is-open").forEach((dd) => {
@@ -801,25 +803,25 @@
         });
 
         function showSettingsToast(message) {
-            const container = document.getElementById("toastContainer");
-            const toast = document.createElement("div");
-            toast.className = "glass-toast";
-            toast.textContent = message;
-            container.replaceChildren(toast);
-            setTimeout(() => { container.innerHTML = ""; }, 2800);
+            EquiWorkUI.notify(message);
         }
 
         async function settingsApi(method, payload) {
             const token = EquiWorkAuth.getToken("EMPLOYEE");
             if (!token) throw new Error("Please sign in before saving your preferences.");
-            const response = await fetch("http://localhost:8080/api/employee/settings", {
-                method,
-                headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": `Bearer ${token}`
-                },
-                body: payload ? JSON.stringify(payload) : undefined
-            });
+            let response;
+            try {
+                response = await fetch("http://localhost:8080/api/employee/settings", {
+                    method,
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": `Bearer ${token}`
+                    },
+                    body: payload ? JSON.stringify(payload) : undefined
+                });
+            } catch {
+                throw new Error("We couldn't connect to EquiWork. Check your connection and try again.");
+            }
             let body = null;
             if (response.status !== 204) {
                 try {
@@ -861,7 +863,9 @@
             setDropdownValue("payoutMethodDropdown", settings.payoutMethod);
         }
 
-        document.getElementById("saveSettingsBtn").addEventListener("click", async () => {
+        document.getElementById("saveSettingsBtn").addEventListener("click", async (event) => {
+            const saveButton = event.currentTarget;
+            if (saveButton.disabled) return;
             const payload = {
                 jobAlertsEnabled: document.getElementById("jobAlertsEnabled").checked,
                 autoQueueMatches: document.getElementById("autoQueueMatches").checked,
@@ -870,11 +874,16 @@
                 payoutAccount: document.getElementById("payoutAccount").value.trim(),
                 hidePhoneUntilMatch: document.getElementById("hidePhoneUntilMatch").checked
             };
+            saveButton.disabled = true;
+            saveButton.textContent = "Saving…";
             try {
                 populateSettings(await settingsApi("PUT", payload));
                 showSettingsToast("Account and job alert preferences saved.");
             } catch (error) {
                 showSettingsToast(error.message);
+            } finally {
+                saveButton.disabled = false;
+                saveButton.textContent = "Save Preferences";
             }
         });
 

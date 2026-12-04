@@ -1,0 +1,141 @@
+:root {
+  color-scheme: light;
+  --ui-ink: #292313;
+  --ui-muted: #716b5e;
+  --ui-line: #e8e2d5;
+  --ui-surface: #fff;
+  --ui-brand: #d99500;
+  --ui-focus: rgba(217, 149, 0, 0.3);
+  --ui-danger: #b42318;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body,
+button,
+input,
+select,
+textarea {
+  font-family: Poppins, "Segoe UI", system-ui, sans-serif;
+}
+
+body {
+  color: var(--ui-ink);
+}
+
+button,
+input,
+select,
+textarea,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:where(button, input, select, textarea, a):focus-visible {
+  outline: 3px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+
+:where(button, input, select, textarea):disabled {
+  cursor: not-allowed;
+  opacity: 0.68;
+}
+
+:where(input, select, textarea) {
+  max-width: 100%;
+}
+
+:where(.job-card, .digital-record, .settings-card, .profile-card, .login-card, .form-card, .company-card) {
+  border-color: var(--ui-line);
+}
+
+:where(.status-chip, .digital-record__status, .status-pill, .badge) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.equiwork-toast-stack {
+  position: fixed;
+  z-index: 10000;
+  inset: auto 20px 20px auto;
+  display: grid;
+  gap: 10px;
+  width: min(390px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.equiwork-toast {
+  padding: 13px 16px;
+  border: 1px solid var(--ui-line);
+  border-left: 4px solid var(--ui-brand);
+  border-radius: 12px;
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+  box-shadow: 0 12px 32px rgba(41, 35, 19, 0.16);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  pointer-events: auto;
+  animation: equiwork-toast-in 160ms ease-out;
+}
+
+.equiwork-toast[data-type="error"] {
+  border-left-color: var(--ui-danger);
+}
+
+.equiwork-toast[data-type="success"] {
+  border-left-color: #16835d;
+}
+
+@keyframes equiwork-toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 760px) {
+  .records-toolbar,
+  .digital-record__facts,
+  .digital-record__events,
+  .digital-record__reviews {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .records-view,
+  .digital-record {
+    padding: 16px;
+  }
+
+  .digital-record__head {
+    flex-direction: column;
+  }
+
+  .navbar,
+  .nav-links {
+    flex-wrap: wrap;
+  }
+
+  .equiwork-toast-stack {
+    inset: auto 12px 12px;
+    width: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

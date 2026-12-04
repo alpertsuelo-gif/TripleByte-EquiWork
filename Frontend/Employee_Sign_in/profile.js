@@ -57,16 +57,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const cancelModalBtn = document.getElementById("cancelModalBtn");
   const editProfileForm = document.getElementById("editProfileForm");
 
-  const toastEl = document.getElementById("toast");
-  let toastTimer = 0;
 
   function showToast(msg) {
-    toastEl.textContent = msg;
-    toastEl.classList.add("is-visible");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      toastEl.classList.remove("is-visible");
-    }, 3000);
+    EquiWorkUI.notify(msg);
   }
 
   function loadJSON(key, fallback) {

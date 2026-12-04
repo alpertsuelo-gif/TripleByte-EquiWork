@@ -27,7 +27,6 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   const profileMessage = document.getElementById("profileMessage");
-  const toastEl = document.getElementById("toast");
   const editModal = document.getElementById("editModal");
   const editProfileForm = document.getElementById("editProfileForm");
   const localUser = EquiWorkAuth.getUser("EMPLOYER");
@@ -40,7 +39,6 @@ document.addEventListener("DOMContentLoaded", () => {
   let user = localUser || {};
   let settingsData = { ...DEFAULT_SETTINGS, ...loadJSON(SETTINGS_KEY, {}) };
   let extraData = { ...DEFAULT_EXTRA, ...loadJSON(PROFILE_EXTRA_KEY, {}) };
-  let toastTimer = 0;
   if (!Array.isArray(extraData.specialties)) extraData.specialties = [];
 
   const profileElements = {
@@ -105,11 +103,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function showToast(message) {
-    if (!toastEl) return;
-    toastEl.textContent = message;
-    toastEl.classList.add("is-visible");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove("is-visible"), 3000);
+    EquiWorkUI.notify(message);
   }
 
   async function apiRequest(path, options = {}) {

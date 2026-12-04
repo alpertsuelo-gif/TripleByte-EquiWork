@@ -634,6 +634,7 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="../ui-polish.css" />
 </head>
 
 <body>
@@ -748,6 +749,7 @@
   </div>
 
   <script src="../auth.js?v=role-scoped-auth-data"></script>
+  <script src="../ui.js"></script>
   <script>
     const MAX_FILE_BYTES = 5 * 1024 * 1024;
     const ALLOWED_EXTENSIONS = [".pdf", ".doc", ".docx", ".txt"];
@@ -941,6 +943,8 @@
 
     workForm.addEventListener("submit", async (e) => {
       e.preventDefault();
+      const submitButton = workForm.querySelector('button[type="submit"]');
+      if (submitButton?.disabled) return;
 
       if (!uploadedFile && workRoles.length === 0) {
         showError("Please add at least one role or upload your resume to continue.");
@@ -973,6 +977,10 @@
         resumeFileName: uploadedFile ? uploadedFile.name : null
       };
 
+      if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.textContent = "Submitting…";
+      }
       try {
         const response = await fetch("http://localhost:8080/api/auth/register/employee", {
           method: "POST",
@@ -1012,11 +1020,15 @@
           window.location.href = "../employeeJobs.html";
         } else {
           const errorData = await response.json().catch(() => null);
-          alert("Registration failed: " + (errorData?.message || "Please check your details and try again."));
+          EquiWorkUI.notify(errorData?.message || "Registration failed. Please check your details and try again.", "error");
         }
-      } catch (err) {
-        alert("Could not reach the server. Is it running?");
-        console.error(err);
+      } catch {
+        EquiWorkUI.notify("We couldn't connect to EquiWork. Check your connection and try again.", "error");
+      } finally {
+        if (submitButton) {
+          submitButton.disabled = false;
+          submitButton.textContent = "NEXT";
+        }
       }
     });
   </script>

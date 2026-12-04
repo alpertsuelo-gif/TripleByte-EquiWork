@@ -329,6 +329,7 @@ body {
     }
 }
 </style>
+<link rel="stylesheet" href="ui-polish.css" />
 </head>
 
 <body>
@@ -361,6 +362,7 @@ body {
                 class="login-input"
                 placeholder="Email address"
                 autocomplete="email"
+                aria-label="Email address"
                 required
             >
         </div>
@@ -372,6 +374,7 @@ body {
                 class="login-input has-icon"
                 placeholder="Password"
                 autocomplete="current-password"
+                aria-label="Password"
                 required
             >
             <button
@@ -420,6 +423,7 @@ body {
 </main>
 
 <script src="auth.js?v=role-scoped-auth-data"></script>
+<script src="ui.js"></script>
 <script>
 // Password visibility toggle
 const toggleBtn = document.getElementById("togglePassword");
@@ -434,6 +438,10 @@ toggleBtn.addEventListener("click", () => {
 // Form handler — calls the backend and redirects based on account role
 document.getElementById("loginForm").addEventListener("submit", async function(e) {
     e.preventDefault();
+    const submitButton = this.querySelector('button[type="submit"]');
+    if (submitButton.disabled) return;
+    submitButton.disabled = true;
+    submitButton.textContent = "Signing in…";
 
     const email = document.querySelector('input[type="email"]').value;
     const password = passwordInput.value;
@@ -449,7 +457,7 @@ document.getElementById("loginForm").addEventListener("submit", async function(e
             const data = await response.json();
             const role = String(data.role || "").toUpperCase();
             if (!data.token || !["EMPLOYER", "EMPLOYEE"].includes(role)) {
-                alert("The sign-in response did not contain a valid account session.");
+                EquiWorkUI.notify("We couldn't verify the account session. Please try signing in again.", "error");
                 return;
             }
             EquiWorkAuth.writeSession(role, data.token, {
@@ -467,12 +475,14 @@ document.getElementById("loginForm").addEventListener("submit", async function(e
                 window.location.href = "employeeJobs.html";
             }
         } else {
-            const message = await response.text();
-            alert("Login failed: " + message);
+            const errorData = await response.json().catch(() => null);
+            EquiWorkUI.notify(errorData?.message || "Login failed. Check your email and password, then try again.", "error");
         }
-    } catch (err) {
-        alert("Could not reach the server. Is it running?");
-        console.error(err);
+    } catch {
+        EquiWorkUI.notify("We couldn't connect to EquiWork. Check your connection and try again.", "error");
+    } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = "SIGN IN";
     }
 });
 

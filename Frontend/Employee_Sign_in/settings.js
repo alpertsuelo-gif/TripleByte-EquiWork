@@ -45,18 +45,10 @@ document.addEventListener("DOMContentLoaded", () => {
   const modalDesc = document.getElementById("modalDesc");
   const modalCancelBtn = document.getElementById("modalCancelBtn");
   const modalConfirmBtn = document.getElementById("modalConfirmBtn");
-  const toastEl = document.getElementById("toast");
-
-  let toastTimer = 0;
   let pendingModalAction = null;
 
   function showToast(message) {
-    toastEl.textContent = message;
-    toastEl.classList.add("is-visible");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      toastEl.classList.remove("is-visible");
-    }, 3000);
+    EquiWorkUI.notify(message);
   }
 
   function loadSettings() {

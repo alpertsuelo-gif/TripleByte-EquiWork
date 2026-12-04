@@ -9,6 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="ui-polish.css" />
 
     <style>
         :root {
@@ -3054,6 +3055,7 @@
     <div class="toast-container" id="toastContainer"></div>
 
     <script src="auth.js?v=role-scoped-auth-data"></script>
+    <script src="ui.js"></script>
     <script>
         const SEED_JOBS_DTO = [
             {
@@ -3312,9 +3314,14 @@
                 }
                 if (filters.minPay > 0) params.set("minPay", String(filters.minPay));
 
-                const response = await fetch(`http://localhost:8080/api/jobs?${params}`, {
-                    headers: { "Authorization": `Bearer ${token}` }
-                });
+                let response;
+                try {
+                    response = await fetch(`http://localhost:8080/api/jobs?${params}`, {
+                        headers: { "Authorization": `Bearer ${token}` }
+                    });
+                } catch {
+                    throw new Error("We couldn't connect to EquiWork. Check your connection and try again.");
+                }
                 const responseText = await response.text();
                 let payload;
                 try {
@@ -3356,14 +3363,19 @@
             static async requestEmployee(path, options = {}) {
                 const token = EquiWorkAuth.getToken("EMPLOYEE");
                 if (!token) throw new Error("Please sign in to use employee job features.");
-                const response = await fetch(`http://localhost:8080/api/employee${path}`, {
-                    ...options,
-                    headers: {
-                        "Content-Type": "application/json",
-                        "Authorization": `Bearer ${token}`,
-                        ...(options.headers || {})
-                    }
-                });
+                let response;
+                try {
+                    response = await fetch(`http://localhost:8080/api/employee${path}`, {
+                        ...options,
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Authorization": `Bearer ${token}`,
+                            ...(options.headers || {})
+                        }
+                    });
+                } catch {
+                    throw new Error("We couldn't connect to EquiWork. Check your connection and try again.");
+                }
                 const responseText = await response.text();
                 let payload;
                 try {
@@ -3684,16 +3696,7 @@
         }
 
         function showToast(message) {
-            const container = document.getElementById("toastContainer");
-            const toast = document.createElement("div");
-            toast.className = "glass-toast";
-            toast.textContent = message;
-            container.appendChild(toast);
-            setTimeout(() => {
-                toast.style.opacity = "0";
-                toast.style.transition = "opacity 0.25s ease";
-                setTimeout(() => toast.remove(), 260);
-            }, 3000);
+            EquiWorkUI.notify(message);
         }
 
         /* =========================================================
@@ -4359,7 +4362,11 @@
 
         function updateNavBadges() {
             document.getElementById("savedBadge").textContent = state.savedIds.size;
-            document.getElementById("appliedBadge").textContent = state.applications.size;
+            const preservedCount = state.records.filter(record =>
+                (record.digitalRecord === true || record.jobPostingStatus === "ARCHIVED")
+                && !state.applications.has(record.jobId)
+            ).length;
+            document.getElementById("appliedBadge").textContent = state.applications.size + preservedCount;
             document.getElementById("recordsBadge").textContent = state.records.length;
         }
 
@@ -4372,11 +4379,18 @@
                 list = list.filter(j => state.applications.has(j.id));
             }
 
+            const preservedApplications = state.activeTab === "applied"
+                ? state.records.filter(record =>
+                    (record.digitalRecord === true || record.jobPostingStatus === "ARCHIVED")
+                    && !list.some(job => String(job.id) === String(record.jobId))
+                )
+                : [];
             const labelSuffix = state.activeTab === "saved" ? "saved odd job" :
                 state.activeTab === "applied" ? "application" : "available odd job";
-            resultsCount.textContent = `Showing ${list.length} ${labelSuffix}${list.length === 1 ? "" : "s"}`;
+            const displayedCount = list.length + preservedApplications.length;
+            resultsCount.textContent = `Showing ${displayedCount} ${labelSuffix}${displayedCount === 1 ? "" : "s"}`;
 
-            if (list.length === 0) {
+            if (list.length === 0 && preservedApplications.length === 0) {
                 jobsGrid.innerHTML = `
                     <div style="grid-column: 1 / -1; background: var(--white); border: 1px dashed var(--brand); padding: 44px; border-radius: 18px; text-align: center;">
                         <h3 style="color: var(--ink); margin-bottom: 8px;">${state.activeTab === "applied" ? "No applications on available postings" : "No odd jobs found"}</h3>
@@ -4386,7 +4400,7 @@
                 return;
             }
 
-            jobsGrid.innerHTML = list.map((job, idx) => {
+            const jobCards = list.map((job, idx) => {
                 const isSaved = state.savedIds.has(job.id);
                 const appRecord = state.applications.get(job.id);
                 const status = appRecord?.status || null;
@@ -4495,6 +4509,44 @@
                     </article>
                 `;
             }).join("");
+
+            const preservedCards = preservedApplications.map(record => {
+                const status = recordStatusLabel(record.status);
+                const isArchived = record.jobPostingStatus === "ARCHIVED";
+                const title = record.jobTitle || "Job posting";
+                const employer = record.companyName || record.employerName || "Employer unavailable";
+                const location = record.jobLocation || "Location unavailable";
+                const recordId = record.id == null ? "" : String(record.id);
+                const queueLabel = Number(record.queuePosition) > 0
+                    ? ` · FCFS #${escapeHtml(record.queuePosition)}`
+                    : "";
+                const postingLabel = isArchived ? "Archived posting" : "Deleted posting";
+                const statusClass = record.status === "COMPLETED"
+                    ? "status-completed"
+                    : ["ACCEPTED", "IN_PROGRESS"].includes(record.status)
+                        ? "status-in-progress"
+                        : "status-not-started";
+                return `<article class="job-card preserved-application-card">
+                    <div class="card-main-info">
+                        <div class="card-top-row">
+                            <div class="badge-cluster">
+                                <span class="status-chip ${statusClass}">${escapeHtml(status)}${queueLabel}</span>
+                                <span class="status-chip status-not-started">${postingLabel} · Digital Record</span>
+                            </div>
+                        </div>
+                        <div class="card-text-wrap">
+                            <h3 class="job-card-title">${escapeHtml(title)}</h3>
+                            <div class="job-card-company">${escapeHtml(employer)} · ${escapeHtml(location)}</div>
+                            <div class="schedule-tag">Preserved application history${record.appliedAt ? ` · Applied ${escapeHtml(formatLifecycleTime(record.appliedAt))}` : ""}</div>
+                        </div>
+                    </div>
+                    <button type="button" class="card-mini-btn applied" data-open-digital-records="${escapeHtml(recordId)}">
+                        View Digital Record →
+                    </button>
+                </article>`;
+            }).join("");
+
+            jobsGrid.innerHTML = jobCards + preservedCards;
         }
 
         function openJobDrawer(jobId, mode = "view") {
@@ -4673,6 +4725,8 @@
             const confirmBtn = document.getElementById("confirmApplyBtn");
             if (confirmBtn) {
                 confirmBtn.addEventListener("click", async () => {
+                    if (confirmBtn.disabled) return;
+                    confirmBtn.disabled = true;
                     try {
                         const application = await EquiWorkApi.requestEmployee(`/applications/${job.id}`, {
                             method: "POST",
@@ -4692,6 +4746,8 @@
                         showToast(`Application sent for "${job.title}"!`);
                     } catch (error) {
                         showToast(error.message);
+                    } finally {
+                        confirmBtn.disabled = false;
                     }
                 });
             }
@@ -4699,6 +4755,8 @@
             const confirmCancelBtn = document.getElementById("confirmCancelBtn");
             if (confirmCancelBtn) {
                 confirmCancelBtn.addEventListener("click", async () => {
+                    if (confirmCancelBtn.disabled) return;
+                    confirmCancelBtn.disabled = true;
                     try {
                         await EquiWorkApi.requestEmployee(`/applications/${job.id}`, { method: "DELETE" });
                         await refreshApplicationRecords();
@@ -4707,6 +4765,8 @@
                         showToast(`Cancelled "${job.title}".`);
                     } catch (error) {
                         showToast(error.message);
+                    } finally {
+                        confirmCancelBtn.disabled = false;
                     }
                 });
             }
@@ -4781,6 +4841,13 @@
         }
 
         jobsGrid.addEventListener("click", (e) => {
+            const recordsBtn = e.target.closest("[data-open-digital-records]");
+            if (recordsBtn) {
+                e.stopPropagation();
+                showFeedTab("records");
+                return;
+            }
+
             const trackBtn = e.target.closest("[data-track-id]");
             if (trackBtn) {
                 e.stopPropagation();

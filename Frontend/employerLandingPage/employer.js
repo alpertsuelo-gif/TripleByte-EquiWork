@@ -843,8 +843,7 @@
   async function reportJobMutationError(error, mutationSucceeded = false) {
     if (error?.status === 409) {
       showDashboardMessage(
-        "This job posting can't be deleted because it has application, work, or review history that must be preserved. " +
-        "It can stay archived, or you can review its history in Digital Records."
+        "This archived posting has application, lifecycle, or review history. It is preserved in Digital Records and cannot be permanently deleted."
       );
       return;
     }
@@ -976,7 +975,9 @@
     if (deleteBtn) {
       e.stopPropagation();
       const job = jobs.find(j => j.id === deleteBtn.dataset.deleteJob);
-      if (!job || !window.confirm(`Permanently delete "${job.title}" from job history?`)) return;
+      if (!job || !window.confirm(
+        `Remove archived posting "${job.title}"? Postings with application, lifecycle, or review history are preserved as Digital Records and cannot be permanently deleted.`
+      )) return;
 
       mutateJob(
         deleteBtn,

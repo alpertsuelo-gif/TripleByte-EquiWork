@@ -13,7 +13,7 @@ public class EmployerApiExceptionHandler {
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<Map<String, String>> handleStatusException(ResponseStatusException exception) {
         String message = exception.getReason() == null
-            ? exception.getStatusCode().toString()
+            ? "The request could not be completed. Please review your request and try again."
             : exception.getReason();
         return ResponseEntity.status(exception.getStatusCode()).body(Map.of("message", message));
     }
