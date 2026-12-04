@@ -36,13 +36,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             Claims claims = JwtUtil.parseToken(header.substring(7));
             String email = claims.getSubject();
             String role = claims.get("role", String.class);
-            if (email == null || role == null || !List.of("EMPLOYEE", "EMPLOYER").contains(role)) {
+            Object userId = claims.get("userId");
+            if (email == null || !(userId instanceof Number accountId)
+                || role == null || !List.of("EMPLOYEE", "EMPLOYER").contains(role)) {
                 response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid authentication token.");
                 return;
             }
 
             var authentication = new UsernamePasswordAuthenticationToken(
-                email,
+                new AuthenticatedAccount(accountId.longValue(), email, role),
                 null,
                 List.of(new SimpleGrantedAuthority("ROLE_" + role))
             );

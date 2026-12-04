@@ -145,7 +145,8 @@ public class DefaultJobService implements JobService {
         Employee employee = findEmployee(email);
         JobApplication application = applicationRepository.findByEmployeeAndJobId(employee, jobId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Application not found."));
-        if (application.getStatus() != JobApplication.Status.APPLIED) {
+        if (application.getStatus() != JobApplication.Status.APPLIED
+            && application.getStatus() != JobApplication.Status.PENDING) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Only pending applications can be cancelled.");
         }
         application.setStatus(JobApplication.Status.CANCELLED);

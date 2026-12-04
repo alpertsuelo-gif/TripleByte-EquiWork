@@ -10,6 +10,7 @@ public class EmployeeProfileResponse {
     private final String email;
     private final String firstName;
     private final String lastName;
+    private final String name;
     private final String mobileNumber;
     private final String profileLocation;
     private final String expectedSalary;
@@ -22,6 +23,11 @@ public class EmployeeProfileResponse {
         this.email = employee.getEmail();
         this.firstName = employee.getFirstName();
         this.lastName = employee.getLastName();
+        this.name = String.join(
+            " ",
+            employee.getFirstName() == null ? "" : employee.getFirstName(),
+            employee.getLastName() == null ? "" : employee.getLastName()
+        ).trim();
         this.mobileNumber = employee.getMobileNumber();
         this.profileLocation = employee.getProfileLocation();
         this.expectedSalary = employee.getExpectedSalary();
@@ -34,6 +40,7 @@ public class EmployeeProfileResponse {
     public String getEmail() { return email; }
     public String getFirstName() { return firstName; }
     public String getLastName() { return lastName; }
+    public String getName() { return name; }
     public String getMobileNumber() { return mobileNumber; }
     public String getProfileLocation() { return profileLocation; }
     public String getExpectedSalary() { return expectedSalary; }

@@ -6,6 +6,8 @@ import jakarta.persistence.OneToOne;
 @Entity
 public class Employer extends Account {
 
+    private String roleTitle;
+
     @OneToOne(mappedBy = "owner")
     private Company company;
 
@@ -18,6 +20,9 @@ public class Employer extends Account {
     public String getRoleName() {
         return "EMPLOYER";
     }
+
+    public String getRoleTitle() { return roleTitle; }
+    public void setRoleTitle(String roleTitle) { this.roleTitle = roleTitle; }
 
     public Company getCompany() { return company; }
     public void setCompany(Company company) { this.company = company; }

@@ -111,10 +111,10 @@
 
         <div class="sidebar__foot">
           <div class="sidebar__profile" title="Employer Account">
-            <span class="sidebar__profile-avatar" aria-hidden="true">EA</span>
+            <span class="sidebar__profile-avatar" id="sidebarProfileAvatar" aria-hidden="true">EW</span>
             <div class="sidebar__profile-info">
-              <span class="sidebar__profile-name">EquiWork HR</span>
-              <span class="sidebar__profile-role">Verified Employer</span>
+              <span class="sidebar__profile-name" id="sidebarProfileName">Employer</span>
+              <span class="sidebar__profile-role" id="sidebarProfileEmail">Email unavailable</span>
             </div>
           </div>
         </div>
@@ -173,8 +173,8 @@
                     </svg>
                   </span>
                   <span class="account__info">
-                    <span class="account__name">Employer</span>
-                    <span class="account__role">employer@equiwork.local</span>
+                    <span class="account__name" id="accountName">Employer</span>
+                    <span class="account__role" id="accountEmail">Email unavailable</span>
                   </span>
                   <svg
                     class="account__chev"
@@ -188,12 +188,16 @@
                   <li><a href="employer.html">My Job Postings</a></li>
                   <li><a href="profile.html">Company Profile</a></li>
                   <li><a href="settings.html">Settings</a></li>
-                  <li><a href="../signIn.html">Sign out</a></li>
+                  <li>
+                    <a href="../signIn.html" id="signOutLink">Sign out</a>
+                  </li>
                 </ul>
               </div>
             </div>
           </div>
         </header>
+
+        <div class="dashboard-message" id="dashboardMessage" role="alert" aria-live="assertive" hidden></div>
 
         <div class="workspace-content" id="job-postings">
           <form class="search" id="searchForm" autocomplete="off">
@@ -357,7 +361,7 @@
           </div>
 
           <!-- FIRST-TIME / EMPTY STATE ADD JOB BANNER -->
-          <section class="empty-add-job glass-panel" id="emptyStateBanner">
+          <section class="empty-add-job glass-panel" id="emptyStateBanner" hidden>
             <div class="empty-icon">+</div>
             <h2>Post your first job opening</h2>
             <p>
@@ -436,12 +440,14 @@
               />
             </label>
             <label class="f-group">
-              <span>Pay Rate *</span>
+              <span>Pay Rate (PHP) *</span>
               <input
-                type="text"
+                type="number"
                 id="jobPayInput"
                 required
-                placeholder="e.g. ₱750 / day"
+                min="0.01"
+                step="0.01"
+                placeholder="e.g. 750"
               />
             </label>
           </div>
@@ -473,6 +479,15 @@
           </div>
 
           <label class="f-group">
+            <span>Pay Period *</span>
+            <select id="jobPayPeriodInput" required>
+              <option value="HOURLY">Per hour</option>
+              <option value="DAILY" selected>Per day</option>
+              <option value="PER_JOB">Per job</option>
+            </select>
+          </label>
+
+          <label class="f-group">
             <span>Job Description & Requirements</span>
             <textarea
               id="jobDescInput"
@@ -481,6 +496,11 @@
               placeholder="Describe tasks, schedule, and required tools or experience..."
             ></textarea>
           </label>
+          <p class="job-form-feedback" id="jobFormFeedback" role="status" aria-live="polite" hidden></p>
+          <p class="wage-guideline-disclaimer">
+            Pay is checked against sample EquiWork guidelines for demonstration
+            only; these are not official wage determinations.
+          </p>
 
           <div class="modal-actions">
             <button type="button" class="btn-ghost" id="cancelAddJob">

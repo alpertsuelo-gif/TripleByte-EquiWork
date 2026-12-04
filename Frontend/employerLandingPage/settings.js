@@ -1,13 +1,14 @@
 document.addEventListener("DOMContentLoaded", () => {
+  const API_BASE_URL = window.EQUIWORK_API_BASE_URL || "http://localhost:8080";
   const STORAGE_KEY = "equiwork_settings";
 
   const DEFAULT_SETTINGS = {
-    displayName: "EquiWork HR",
-    roleTitle: "Verified Employer",
-    accountEmail: "hr@equiwork.ph",
-    accountPhone: "+63 917 555 0142",
-    accountBio: "Hiring fair and inclusive talent across the Philippines.",
-    companyName: "EquiWork Philippines",
+    displayName: "",
+    roleTitle: "",
+    accountEmail: "",
+    accountPhone: "",
+    accountBio: "",
+    companyName: "",
     companyIndustry: "Technology",
     companyLocation: "Metro Manila, Philippines",
     defaultCurrency: "PHP",
@@ -24,6 +25,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const tabButtons = document.querySelectorAll(".tab-btn");
   const panels = document.querySelectorAll(".settings-panel");
   const saveBadge = document.getElementById("saveBadge");
+  const settingsMessage = document.getElementById("settingsMessage");
+  const saveBtn = document.getElementById("saveBtn");
   const discardBtn = document.getElementById("discardBtn");
   const avatarInitials = document.getElementById("avatarInitials");
   const summaryName = document.getElementById("summaryName");
@@ -49,6 +52,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let toastTimer = 0;
   let pendingModalAction = null;
+  let user = readSavedUser();
+  let currentProfile = null;
+  let settingsLoaded = false;
+  form.inert = true;
+  form.setAttribute("aria-busy", "true");
+
+  const token = localStorage.getItem("equiwork_jwt");
+  if (!token || typeof user?.email !== "string" || !user.email.trim()
+    || String(user.role || "").toUpperCase() !== "EMPLOYER") {
+    localStorage.removeItem("equiwork_jwt");
+    localStorage.removeItem("equiwork_user");
+    window.location.replace("../signIn.html?reason=session");
+    return;
+  }
 
   function showToast(message) {
     toastEl.textContent = message;
@@ -57,6 +74,133 @@ document.addEventListener("DOMContentLoaded", () => {
     toastTimer = setTimeout(() => {
       toastEl.classList.remove("is-visible");
     }, 3000);
+  }
+
+  function showSettingsMessage(message, type = "error") {
+    settingsMessage.textContent = message;
+    settingsMessage.classList.toggle("is-success", type === "success");
+    settingsMessage.classList.toggle("is-loading", type === "loading");
+    settingsMessage.setAttribute("role", type === "error" ? "alert" : "status");
+    settingsMessage.hidden = false;
+  }
+
+  function clearSettingsMessage() {
+    settingsMessage.hidden = true;
+    settingsMessage.textContent = "";
+    settingsMessage.classList.remove("is-success", "is-loading");
+    settingsMessage.setAttribute("role", "status");
+  }
+
+  function readSavedUser() {
+    try {
+      const saved = JSON.parse(localStorage.getItem("equiwork_user") || "null");
+      return saved && typeof saved === "object" && !Array.isArray(saved) ? saved : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function apiRequest(path, options = {}) {
+    let response;
+    try {
+      response = await fetch(`${API_BASE_URL}${path}`, {
+        ...options,
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("equiwork_jwt") || ""}`,
+          Accept: "application/json",
+          ...(options.body === undefined ? {} : { "Content-Type": "application/json" }),
+          ...options.headers,
+        },
+        body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      });
+    } catch {
+      throw new Error(`Could not connect to ${API_BASE_URL}. Check that the backend is running and that its CORS settings allow this page.`);
+    }
+
+    const text = await response.text();
+    let payload = text;
+    if (text && (response.headers.get("content-type") || "").includes("application/json")) {
+      try {
+        payload = JSON.parse(text);
+      } catch {
+        throw new Error(`The backend returned an unreadable response (HTTP ${response.status}).`);
+      }
+    }
+    if (!response.ok) {
+      const details = Array.isArray(payload?.errors)
+        ? payload.errors.map(error => typeof error === "string"
+          ? error
+          : `${error.field || "Request"}: ${error.defaultMessage || error.message || "Invalid value"}`).join(", ")
+        : "";
+      const message = typeof payload === "string"
+        ? payload
+        : payload?.message || payload?.detail || details || "The request could not be completed.";
+      const error = new Error(`${message} (HTTP ${response.status})`);
+      error.status = response.status;
+      throw error;
+    }
+    return payload;
+  }
+
+  function reportApiError(error) {
+    if (error?.status === 401) {
+      localStorage.removeItem("equiwork_jwt");
+      localStorage.removeItem("equiwork_user");
+      window.location.replace("../signIn.html?reason=expired");
+      return;
+    }
+    showSettingsMessage(error instanceof Error ? error.message : "The profile request could not be completed.");
+  }
+
+  function profileToSettings(profile) {
+    const fullName = profile.name || [profile.firstName, profile.lastName].filter(Boolean).join(" ");
+    return {
+      displayName: fullName,
+      firstName: profile.firstName || "",
+      lastName: profile.lastName || "",
+      roleTitle: profile.roleTitle || "",
+      accountEmail: profile.email || "",
+      accountPhone: profile.fullPhoneNumber || profile.phoneNumber || "",
+      areaCode: profile.areaCode || "",
+      phoneNumber: profile.phoneNumber || "",
+      accountBio: profile.bio || "",
+      companyName: profile.companyName || "",
+      country: profile.country || "",
+      companyIndustry: profile.industry || "",
+      companyLocation: profile.companyLocation || "",
+      teamSize: profile.teamSize || "",
+      website: profile.website || "",
+      timezone: profile.timezone || "Asia/Manila",
+      publicVisibility: Boolean(profile.publicVisibility),
+    };
+  }
+
+  function syncSession(profile) {
+    const fullName = profile.name || [profile.firstName, profile.lastName].filter(Boolean).join(" ");
+    user = {
+      ...user,
+      userId: profile.userId ?? user.userId ?? null,
+      email: profile.email || user.email,
+      role: profile.role || "EMPLOYER",
+      firstName: profile.firstName || "",
+      lastName: profile.lastName || "",
+      name: fullName,
+      companyId: profile.companyId ?? user.companyId ?? null,
+      companyName: profile.companyName || "",
+    };
+    if (profile.token) localStorage.setItem("equiwork_jwt", profile.token);
+    localStorage.setItem("equiwork_user", JSON.stringify(user));
+  }
+
+  function persistSettings(data, profile) {
+    try {
+      syncSession(profile);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      return true;
+    } catch (error) {
+      console.error("Could not update the local profile cache:", error);
+      return false;
+    }
   }
 
   function loadSettings() {
@@ -75,8 +219,8 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function updateSummary(name, email) {
-    const cleanName = name.trim() || DEFAULT_SETTINGS.displayName;
-    const cleanEmail = email.trim() || DEFAULT_SETTINGS.accountEmail;
+    const cleanName = name.trim() || "Employer";
+    const cleanEmail = email.trim();
     summaryName.textContent = cleanName;
     summaryEmail.textContent = cleanEmail;
     avatarInitials.textContent = getInitials(cleanName);
@@ -104,6 +248,47 @@ document.addEventListener("DOMContentLoaded", () => {
       data[key] = el.type === "checkbox" ? el.checked : el.value.trim();
     });
     return data;
+  }
+
+  function splitPhoneNumber(value, currentAreaCode) {
+    const phone = value.trim().replace(/\s+/g, " ");
+    const areaCode = (currentAreaCode || "").trim();
+    if (!phone) return { areaCode: "", phoneNumber: "" };
+
+    if (areaCode && phone.startsWith(areaCode)
+      && (phone.length === areaCode.length || /\s/.test(phone.charAt(areaCode.length)))) {
+      return { areaCode, phoneNumber: phone.slice(areaCode.length).trim() };
+    }
+
+    const [leadingPart, ...remainingParts] = phone.split(" ");
+    if (leadingPart.startsWith("+") && remainingParts.length > 0) {
+      return { areaCode: leadingPart, phoneNumber: remainingParts.join(" ") };
+    }
+    return { areaCode, phoneNumber: phone };
+  }
+
+  function applyProfile(profile) {
+    currentProfile = profile;
+    settingsData = { ...settingsData, ...profileToSettings(profile) };
+    populateForm(settingsData);
+  }
+
+  async function loadProfile() {
+    showSettingsMessage("Loading your employer profile…", "loading");
+    try {
+      const profile = await apiRequest("/api/employer/profile");
+      applyProfile(profile);
+      const cacheUpdated = persistSettings(settingsData, profile);
+      settingsLoaded = true;
+      form.inert = false;
+      form.removeAttribute("aria-busy");
+      saveBtn.disabled = false;
+      if (cacheUpdated) clearSettingsMessage();
+      else showSettingsMessage("Profile loaded, but this browser could not update its local session cache.");
+    } catch (error) {
+      form.removeAttribute("aria-busy");
+      reportApiError(error);
+    }
   }
 
   /* TABS */
@@ -137,6 +322,7 @@ document.addEventListener("DOMContentLoaded", () => {
   /* DIRTY STATE & LIVE SUMMARY */
   form.addEventListener("input", () => {
     saveBadge.hidden = false;
+    clearSettingsMessage();
     updateSummary(
       form.elements.namedItem("displayName").value,
       form.elements.namedItem("accountEmail").value,
@@ -145,6 +331,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   form.addEventListener("change", () => {
     saveBadge.hidden = false;
+    clearSettingsMessage();
   });
 
   /* PASSWORD SHOW/HIDE & STRENGTH */
@@ -184,8 +371,12 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   /* SAVE & DISCARD */
-  form.addEventListener("submit", (e) => {
+  form.addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (!settingsLoaded || !currentProfile) {
+      showSettingsMessage("Your employer profile has not loaded. Reload the page or try again before saving.");
+      return;
+    }
 
     const emailVal = emailInput.value.trim();
     if (!emailVal || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
@@ -193,6 +384,14 @@ document.addEventListener("DOMContentLoaded", () => {
       emailInput.classList.add("is-invalid");
       emailError.textContent = "Please enter a valid email address.";
       emailInput.focus();
+      return;
+    }
+
+    const nameParts = form.elements.namedItem("displayName").value.trim().split(/\s+/);
+    if (nameParts.length < 2) {
+      activateTab("account");
+      showSettingsMessage("Enter both a first name and a last name.");
+      form.elements.namedItem("displayName").focus();
       return;
     }
 
@@ -209,15 +408,58 @@ document.addEventListener("DOMContentLoaded", () => {
         confirmPassword.focus();
         return;
       }
+      activateTab("security");
+      showSettingsMessage("Password changes are not supported by this profile endpoint. Clear these fields to save profile changes.");
+      newPassword.focus();
+      return;
     }
 
     const updated = collectFormData();
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-    newPassword.value = "";
-    confirmPassword.value = "";
-    strengthFill.style.width = "0%";
-    saveBadge.hidden = true;
-    showToast("Settings saved successfully.");
+    const phone = splitPhoneNumber(updated.accountPhone, currentProfile.areaCode);
+    const request = {
+      email: updated.accountEmail,
+      firstName: nameParts[0],
+      lastName: nameParts.slice(1).join(" "),
+      roleTitle: updated.roleTitle,
+      companyName: updated.companyName,
+      country: currentProfile.country || "",
+      areaCode: phone.areaCode,
+      phoneNumber: phone.phoneNumber,
+      industry: updated.companyIndustry || currentProfile.industry || "",
+      companyLocation: updated.companyLocation,
+      teamSize: currentProfile.teamSize || "",
+      website: currentProfile.website || "",
+      bio: updated.accountBio,
+      timezone: updated.timezone || currentProfile.timezone || "",
+      publicVisibility: updated.publicVisibility,
+    };
+    saveBtn.disabled = true;
+    saveBtn.textContent = "Saving…";
+    clearSettingsMessage();
+    try {
+      const profile = await apiRequest("/api/employer/profile", {
+        method: "PUT",
+        body: request,
+      });
+      applyProfile(profile);
+      const persistedSettings = { ...updated, ...profileToSettings(profile) };
+      settingsData = persistedSettings;
+      if (persistSettings(persistedSettings, profile)) {
+        saveBadge.hidden = true;
+        newPassword.value = "";
+        confirmPassword.value = "";
+        strengthFill.style.width = "0%";
+        showSettingsMessage("Profile and settings saved successfully.", "success");
+        showToast("Profile updated.");
+      } else {
+        showSettingsMessage("Profile saved on the server, but this browser could not update its local session cache.");
+      }
+    } catch (error) {
+      reportApiError(error);
+    } finally {
+      saveBtn.disabled = false;
+      saveBtn.textContent = "Save Changes";
+    }
   });
 
   discardBtn.addEventListener("click", () => {
@@ -278,6 +520,7 @@ document.addEventListener("DOMContentLoaded", () => {
       "This will restore every setting back to its default value.",
       () => {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_SETTINGS));
+        settingsData = { ...DEFAULT_SETTINGS };
         populateForm(DEFAULT_SETTINGS);
         showToast("Settings restored to defaults.");
       },
@@ -296,5 +539,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   /* INIT */
-  populateForm(loadSettings());
+  settingsData = { ...DEFAULT_SETTINGS, ...loadSettings() };
+  populateForm(settingsData);
+  loadProfile();
 });

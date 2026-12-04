@@ -1,5 +1,6 @@
 package com.equiowork.backend.model;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 
 import jakarta.persistence.Column;
@@ -20,7 +21,7 @@ import jakarta.persistence.UniqueConstraint;
 public class JobApplication {
 
     public enum Status {
-        APPLIED, IN_PROGRESS, COMPLETED, CANCELLED
+        APPLIED, PENDING, ACCEPTED, IN_PROGRESS, COMPLETED, CANCELLED
     }
 
     @Id
@@ -38,12 +39,20 @@ public class JobApplication {
     @Column(length = 2000)
     private String coverNote;
 
+    @Column(length = 120)
+    private String experience;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Status status = Status.APPLIED;
 
     @Column(nullable = false, updatable = false)
     private Instant appliedAt = Instant.now();
+
+    private Instant acceptedAt;
+
+    @Column(precision = 12, scale = 2)
+    private BigDecimal agreedPayAmount;
 
     public Long getId() { return id; }
     public Employee getEmployee() { return employee; }
@@ -52,7 +61,16 @@ public class JobApplication {
     public void setJob(JobPosting job) { this.job = job; }
     public String getCoverNote() { return coverNote; }
     public void setCoverNote(String coverNote) { this.coverNote = coverNote; }
+    public String getExperience() { return experience; }
+    public void setExperience(String experience) { this.experience = experience; }
+    public String getNote() { return coverNote; }
+    public void setNote(String note) { this.coverNote = note; }
     public Status getStatus() { return status; }
     public void setStatus(Status status) { this.status = status; }
     public Instant getAppliedAt() { return appliedAt; }
+    public void setAppliedAt(Instant appliedAt) { this.appliedAt = appliedAt; }
+    public Instant getAcceptedAt() { return acceptedAt; }
+    public void setAcceptedAt(Instant acceptedAt) { this.acceptedAt = acceptedAt; }
+    public BigDecimal getAgreedPayAmount() { return agreedPayAmount; }
+    public void setAgreedPayAmount(BigDecimal agreedPayAmount) { this.agreedPayAmount = agreedPayAmount; }
 }

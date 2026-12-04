@@ -28,17 +28,29 @@ public class JobResponse {
         this.jobCode = "EQ-" + job.getId() + "-PH";
         this.title = job.getTitle();
         this.description = job.getDescription();
-        this.category = job.getCategory();
+        this.category = job.getClassification() == null ? job.getCategory() : job.getClassification();
         this.location = job.getLocation();
-        this.employmentType = job.getEmploymentType();
-        this.rateAmount = job.getRateAmount();
-        this.rateUnit = job.getRateUnit();
+        this.employmentType = job.getWorkType() == null ? job.getEmploymentType() : job.getWorkType();
+        this.rateAmount = job.getPayAmount() == null ? job.getRateAmount() : job.getPayAmount().doubleValue();
+        this.rateUnit = job.getPayPeriod() == null
+            ? job.getRateUnit()
+            : switch (job.getPayPeriod()) {
+                case HOURLY -> "hour";
+                case DAILY -> "day";
+                case PER_JOB -> "job";
+            };
         this.startSchedule = job.getStartSchedule();
-        this.companyName = job.getEmployer() != null && job.getEmployer().getCompany() != null
-            ? job.getEmployer().getCompany().getName() : "Verified Employer";
-        this.providerPerson = job.getEmployer() == null
+        this.companyName = job.getCompany() != null
+            ? job.getCompany().getName()
+            : job.getEmployer() != null && job.getEmployer().getCompany() != null
+                ? job.getEmployer().getCompany().getName()
+                : "Verified Employer";
+        var employer = job.getEmployer() != null
+            ? job.getEmployer()
+            : job.getCompany() == null ? null : job.getCompany().getOwner();
+        this.providerPerson = employer == null
             ? "Verified Employer"
-            : String.join(" ", safe(job.getEmployer().getFirstName()), safe(job.getEmployer().getLastName())).trim();
+            : String.join(" ", safe(employer.getFirstName()), safe(employer.getLastName())).trim();
         this.createdAt = job.getCreatedAt();
         this.startsTomorrow = job.getStartSchedule() != null
             && job.getStartSchedule().toLowerCase().contains("tomorrow");

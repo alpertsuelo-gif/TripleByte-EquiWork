@@ -83,6 +83,7 @@ class EmployeeWorkspaceApiTests {
                     """))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.firstName").value("Maya"))
+            .andExpect(jsonPath("$.name").value("Maya Santos"))
             .andExpect(jsonPath("$.skills[0]").value("Gardening"))
             .andExpect(jsonPath("$.available").value(false));
 
@@ -108,6 +109,36 @@ class EmployeeWorkspaceApiTests {
                 .header("Authorization", "Bearer " + employeeToken))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.payoutAccount").value("09170000000"));
+    }
+
+    @Test
+    void registrationAndLoginPreserveTheEmployeeName() throws Exception {
+        String email = "registered-" + UUID.randomUUID() + "@equiwork.test";
+        mockMvc.perform(post("/api/auth/register/employee")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {
+                      "email": "%s",
+                      "password": "secure-password",
+                      "termsAccepted": true,
+                      "preferredRoles": ["Gardener"],
+                      "preferredLocations": ["Batangas City"],
+                      "firstName": "Mina",
+                      "lastName": "Reyes"
+                    }
+                    """.formatted(email)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.role").value("EMPLOYEE"));
+
+        mockMvc.perform(post("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"email":"%s","password":"secure-password"}
+                    """.formatted(email)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.firstName").value("Mina"))
+            .andExpect(jsonPath("$.lastName").value("Reyes"))
+            .andExpect(jsonPath("$.name").value("Mina Reyes"));
     }
 
     @Test

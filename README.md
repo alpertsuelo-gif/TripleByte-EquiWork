@@ -121,20 +121,27 @@ The employee jobs, settings, and profile backend uses these concepts where they 
 
 ## 8. Instructions for Running the Program
 
-From the repository root, start the backend with `cd backend` followed by `.\mvnw.cmd spring-boot:run` on Windows (or `./mvnw spring-boot:run` on macOS/Linux). The API listens on `http://localhost:8080`.
+From the repository root, start the backend with `cd backend` followed by `.\mvnw.cmd spring-boot:run` on Windows (or `sh ./mvnw spring-boot:run` on macOS/Linux). The API listens on `http://localhost:8080`.
 
-Sign in through `Frontend/signIn.html` to receive a JWT. The employee pages send that token as a Bearer token to these endpoints:
+Sign in through `Frontend/signIn.html` to receive a JWT. Employee and employer pages send that token as a Bearer token to these endpoints:
 
 | Page / feature | API |
 |---|---|
 | Employee profile | `GET` and `PUT /api/employee/profile` |
 | Employee settings | `GET` and `PUT /api/employee/settings` |
 | Browse and filter jobs | `GET /api/jobs` (optional `keyword`, `location`, `category`, `employmentType`, and `minPay` query parameters) |
-| Create a job posting (employers) | `POST /api/jobs` |
+| Employer job listings and publishing | `GET` and `POST /api/employer/jobs` |
+| Employer wage validation | `POST /api/employer/wage-check` |
+| Employer profile and settings | `GET` and `PUT /api/employer/profile` |
+| Employer applicants | `GET /api/employer/applicants`; `GET /api/employer/jobs/{jobId}/applicants`; `PATCH /api/employer/jobs/{jobId}/applicants/{applicationId}` |
+| Employer posting status | `PATCH /api/employer/jobs/{jobId}`; archived posting deletion uses `DELETE /api/employer/jobs/{jobId}` |
 | Saved jobs | `GET /api/employee/saved-jobs`; `POST` or `DELETE /api/employee/saved-jobs/{jobId}` |
-| Job applications | `GET /api/employee/applications`; `POST` or `DELETE /api/employee/applications/{jobId}` |
+| Employee applications | `GET /api/employee/applications`; `POST` or `DELETE /api/employee/applications/{jobId}`; apply to employer postings with `POST /api/jobs/{jobId}/applications` |
 
-The current backend uses an in-memory H2 database, so data is cleared when the backend process stops. On a new empty catalog, four sample job listings are inserted to populate the existing employee job browser.
+Employer routes require an employer JWT; submitting an application to an employer posting requires an employee JWT.
+Employer postings and employee job browsing/applications now use the same job and application records. Employee registration, login, and profile responses include the account's first name, last name, and display name.
+
+The current backend uses an in-memory H2 database, so data is cleared when the backend process stops. Employee job listings remain empty until employers publish postings.
 
 ## 9. Sample Screenshots
 
