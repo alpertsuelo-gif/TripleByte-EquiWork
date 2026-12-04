@@ -97,7 +97,7 @@
             href="#applicants"
             class="side-nav__link"
             data-section="applicants"
-            title="Applicants"
+            title="Digital Records"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="9" cy="8" r="3" />
@@ -105,16 +105,16 @@
                 d="M3 20c.7-3 2.7-4.5 6-4.5s5.3 1.5 6 4.5M16 5.5a3 3 0 0 1 0 5.8M18 15.5c1.7.7 2.7 2.2 3 4.5"
               />
             </svg>
-            <span class="side-nav__label">Applicants</span>
+            <span class="side-nav__label">Digital Records</span>
           </a>
         </nav>
 
         <div class="sidebar__foot">
           <div class="sidebar__profile" title="Employer Account">
-            <span class="sidebar__profile-avatar" aria-hidden="true">EA</span>
+            <span class="sidebar__profile-avatar" id="sidebarProfileAvatar" aria-hidden="true">EW</span>
             <div class="sidebar__profile-info">
-              <span class="sidebar__profile-name">EquiWork HR</span>
-              <span class="sidebar__profile-role">Verified Employer</span>
+              <span class="sidebar__profile-name" id="sidebarProfileName">Employer</span>
+              <span class="sidebar__profile-role" id="sidebarProfileEmail">Email unavailable</span>
             </div>
           </div>
         </div>
@@ -173,8 +173,8 @@
                     </svg>
                   </span>
                   <span class="account__info">
-                    <span class="account__name">Employer</span>
-                    <span class="account__role">employer@equiwork.local</span>
+                    <span class="account__name" id="accountName">Employer</span>
+                    <span class="account__role" id="accountEmail">Email unavailable</span>
                   </span>
                   <svg
                     class="account__chev"
@@ -188,12 +188,16 @@
                   <li><a href="employer.html">My Job Postings</a></li>
                   <li><a href="profile.html">Company Profile</a></li>
                   <li><a href="settings.html">Settings</a></li>
-                  <li><a href="../signIn.html">Sign out</a></li>
+                  <li>
+                    <a href="../signIn.html" id="signOutLink">Sign out</a>
+                  </li>
                 </ul>
               </div>
             </div>
           </div>
         </header>
+
+        <div class="dashboard-message" id="dashboardMessage" role="alert" aria-live="assertive" hidden></div>
 
         <div class="workspace-content" id="job-postings">
           <form class="search" id="searchForm" autocomplete="off">
@@ -357,7 +361,7 @@
           </div>
 
           <!-- FIRST-TIME / EMPTY STATE ADD JOB BANNER -->
-          <section class="empty-add-job glass-panel" id="emptyStateBanner">
+          <section class="empty-add-job glass-panel" id="emptyStateBanner" hidden>
             <div class="empty-icon">+</div>
             <h2>Post your first job opening</h2>
             <p>
@@ -385,11 +389,28 @@
         >
           <header class="applicants-view__head">
             <div>
-              <h2 id="applicantsHeading">Applicants</h2>
-              <p>Review applicants across all your job postings.</p>
+              <h2 id="applicantsHeading">Digital Records</h2>
+              <p>Search historical job postings and application outcomes, including agreed pay, lifecycle events, and reviews.</p>
             </div>
             <strong id="allApplicantTotal">0 applicants</strong>
           </header>
+          <div class="applicant-record-filters" role="search" aria-label="Filter digital records">
+            <label for="applicantRecordSearch">Search job or applicant
+              <input type="search" id="applicantRecordSearch" placeholder="Job title, applicant, location, or note" />
+            </label>
+            <label for="applicantRecordStatus">Application status
+              <select id="applicantRecordStatus">
+                <option value="">All statuses</option>
+                <option value="PENDING">Pending</option>
+                <option value="ACCEPTED">Accepted</option>
+                <option value="IN_PROGRESS">In progress</option>
+                <option value="COMPLETED">Completed</option>
+                <option value="NO_SHOW">No-show</option>
+                <option value="CANCELLED">Cancelled</option>
+                <option value="CANCELLED_AFTER_ARRIVAL">Cancelled after arrival</option>
+              </select>
+            </label>
+          </div>
           <div class="all-applicants-list" id="allApplicantsList"></div>
         </section>
       </main>
@@ -436,12 +457,14 @@
               />
             </label>
             <label class="f-group">
-              <span>Pay Rate *</span>
+              <span>Pay Rate (PHP) *</span>
               <input
-                type="text"
+                type="number"
                 id="jobPayInput"
                 required
-                placeholder="e.g. ₱750 / day"
+                min="0.01"
+                step="0.01"
+                placeholder="e.g. 750"
               />
             </label>
           </div>
@@ -473,6 +496,15 @@
           </div>
 
           <label class="f-group">
+            <span>Pay Period *</span>
+            <select id="jobPayPeriodInput" required>
+              <option value="HOURLY">Per hour</option>
+              <option value="DAILY" selected>Per day</option>
+              <option value="PER_JOB">Per job</option>
+            </select>
+          </label>
+
+          <label class="f-group">
             <span>Job Description & Requirements</span>
             <textarea
               id="jobDescInput"
@@ -481,6 +513,14 @@
               placeholder="Describe tasks, schedule, and required tools or experience..."
             ></textarea>
           </label>
+          <p class="job-form-feedback" id="jobFormFeedback" role="status" aria-live="polite" hidden></p>
+          <p class="wage-guideline-disclaimer">
+            Pay is checked against sample EquiWork guidelines for demonstration
+            only; these are not official wage determinations.
+            References are matched by classification, pay period, and currency.
+            Location is collected as context and does not currently select a
+            location-specific guideline.
+          </p>
 
           <div class="modal-actions">
             <button type="button" class="btn-ghost" id="cancelAddJob">
@@ -516,6 +556,7 @@
         </div>
 
         <p class="drawer-bio" id="dJobDesc">Job description goes here.</p>
+        <div id="dJobGuidelineReference" aria-label="Compensation guideline reference"></div>
 
         <div class="applicants-section-head">
           <h3>Applicants (<span id="dApplicantCount">0</span>)</h3>
@@ -527,6 +568,7 @@
       </div>
     </aside>
 
-    <script src="employer.js"></script>
+    <script src="../auth.js?v=role-scoped-auth-data"></script>
+    <script src="employer.js?v=20261205-delete-auth-retry"></script>
   </body>
 </html>

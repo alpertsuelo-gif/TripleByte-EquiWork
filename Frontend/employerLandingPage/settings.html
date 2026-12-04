@@ -64,8 +64,8 @@
         <div class="profile-summary">
           <div class="profile-avatar" id="avatarInitials" aria-hidden="true">EH</div>
           <div class="profile-meta">
-            <strong id="summaryName">EquiWork HR</strong>
-            <span id="summaryEmail">hr@equiwork.ph</span>
+            <strong id="summaryName">Loading profile…</strong>
+            <span id="summaryEmail"></span>
           </div>
         </div>
 
@@ -119,6 +119,7 @@
 
       <!-- RIGHT CONTENT PANELS -->
       <section class="settings-content">
+        <div class="settings-message" id="settingsMessage" role="status" aria-live="polite" hidden></div>
         <form id="settingsForm" novalidate>
           <!-- PANEL 1: ACCOUNT & PROFILE -->
           <div class="settings-panel is-active" id="panel-account" role="tabpanel" aria-labelledby="tab-account">
@@ -370,7 +371,7 @@
           <!-- STICKY ACTION FOOTER -->
           <div class="panel-footer">
             <button type="button" class="btn btn--ghost" id="discardBtn">Discard</button>
-            <button type="submit" class="btn btn--primary" id="saveBtn">Save Changes</button>
+            <button type="submit" class="btn btn--primary" id="saveBtn" disabled>Save Changes</button>
           </div>
         </form>
       </section>
@@ -392,6 +393,7 @@
   <!-- TOAST -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <script src="../auth.js?v=role-scoped-auth-data"></script>
   <script src="settings.js"></script>
 </body>
 

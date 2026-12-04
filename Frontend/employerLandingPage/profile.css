@@ -211,6 +211,28 @@ textarea:focus-visible {
   gap: 24px;
 }
 
+.profile-message {
+  padding: 12px 16px;
+  border: 1px solid rgba(185, 28, 28, 0.3);
+  border-radius: var(--radius-md);
+  background: rgba(254, 226, 226, 0.92);
+  color: #991b1b;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.profile-message.is-success {
+  border-color: rgba(21, 128, 61, 0.3);
+  background: rgba(220, 252, 231, 0.92);
+  color: #166534;
+}
+
+.profile-message.is-loading {
+  border-color: rgba(38, 31, 196, 0.2);
+  background: rgba(239, 246, 255, 0.92);
+  color: #1e3a8a;
+}
+
 /* HERO CARD */
 .hero-card {
   background: var(--glass-bg);
@@ -476,6 +498,60 @@ textarea:focus-visible {
 .stat-box span {
   font-size: 12px;
   color: var(--muted);
+}
+
+.review-summary-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 18px;
+}
+
+.review-list {
+  display: grid;
+  gap: 12px;
+}
+
+.review-entry {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.review-entry__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.review-entry__name {
+  color: var(--heading);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.review-entry__stars {
+  color: #b77900;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.review-entry__meta,
+.review-entry__comment,
+.review-empty {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.review-entry__meta {
+  margin-top: 3px;
+}
+
+.review-entry__comment {
+  margin-top: 9px;
+  color: var(--ink-soft);
+  white-space: pre-wrap;
 }
 
 /* COMPLETION */

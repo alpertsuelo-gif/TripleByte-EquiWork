@@ -52,7 +52,13 @@ public class AuthController {
             // POLYMORPHISM: same call, different result depending on actual subclass
             String token = JwtUtil.generateToken(account.getId(), account.getEmail(), account.getRoleName());
             return ResponseEntity.ok(new LoginResponse(
-                "Login successful.", account.getEmail(), account.getRoleName(), token, account.getId()
+                "Login successful.",
+                account.getEmail(),
+                account.getRoleName(),
+                token,
+                account.getId(),
+                account.getFirstName(),
+                account.getLastName()
             ));
         }
 

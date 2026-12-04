@@ -419,6 +419,7 @@ body {
 
 </main>
 
+<script src="auth.js?v=role-scoped-auth-data"></script>
 <script>
 // Password visibility toggle
 const toggleBtn = document.getElementById("togglePassword");
@@ -446,19 +447,24 @@ document.getElementById("loginForm").addEventListener("submit", async function(e
 
         if (response.ok) {
             const data = await response.json();
-            localStorage.setItem("equiwork_jwt", data.token);
-            localStorage.setItem("equiwork_user", JSON.stringify({
+            const role = String(data.role || "").toUpperCase();
+            if (!data.token || !["EMPLOYER", "EMPLOYEE"].includes(role)) {
+                alert("The sign-in response did not contain a valid account session.");
+                return;
+            }
+            EquiWorkAuth.writeSession(role, data.token, {
                 userId: data.userId,
                 email: data.email,
-                role: data.role
-            }));
+                role,
+                firstName: data.firstName || "",
+                lastName: data.lastName || "",
+                name: data.name || [data.firstName, data.lastName].filter(Boolean).join(" ")
+            });
 
-            if (data.role === "EMPLOYER") {
+            if (role === "EMPLOYER") {
                 window.location.href = "employerLandingPage/employer.html";
-            } else if (data.role === "EMPLOYEE") {
+            } else if (role === "EMPLOYEE") {
                 window.location.href = "employeeJobs.html";
-            } else {
-                alert("Logged in, but unknown role: " + data.role);
             }
         } else {
             const message = await response.text();

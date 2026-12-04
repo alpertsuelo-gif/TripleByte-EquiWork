@@ -1,5 +1,5 @@
 document.addEventListener("DOMContentLoaded", () => {
-  const STORAGE_KEY = "equiwork_settings";
+  const STORAGE_KEY = "settings";
 
   const DEFAULT_SETTINGS = {
     displayName: "EquiWork HR",
@@ -61,7 +61,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function loadSettings() {
     try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+      const saved = JSON.parse(EquiWorkAuth.getRoleData("EMPLOYEE", STORAGE_KEY) || "{}");
       return { ...DEFAULT_SETTINGS, ...saved };
     } catch {
       return { ...DEFAULT_SETTINGS };
@@ -212,7 +212,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const updated = collectFormData();
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+    EquiWorkAuth.setRoleData("EMPLOYEE", STORAGE_KEY, JSON.stringify(updated));
     newPassword.value = "";
     confirmPassword.value = "";
     strengthFill.style.width = "0%";
@@ -277,7 +277,7 @@ document.addEventListener("DOMContentLoaded", () => {
       "Reset all preferences?",
       "This will restore every setting back to its default value.",
       () => {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_SETTINGS));
+        EquiWorkAuth.setRoleData("EMPLOYEE", STORAGE_KEY, JSON.stringify(DEFAULT_SETTINGS));
         populateForm(DEFAULT_SETTINGS);
         showToast("Settings restored to defaults.");
       },
@@ -289,8 +289,10 @@ document.addEventListener("DOMContentLoaded", () => {
       "Delete account?",
       "This will clear your saved local profile and return you to the sign-in page.",
       () => {
-        localStorage.removeItem(STORAGE_KEY);
-        window.location.href = "signIn.html";
+        EquiWorkAuth.removeRoleData("EMPLOYEE", STORAGE_KEY);
+        EquiWorkAuth.removeRoleData("EMPLOYEE", "profile_extra");
+        EquiWorkAuth.clearSession("EMPLOYEE");
+        window.location.href = "../signIn.html";
       },
     );
   });

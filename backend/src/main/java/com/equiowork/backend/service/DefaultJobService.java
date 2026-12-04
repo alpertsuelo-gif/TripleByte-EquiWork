@@ -1,7 +1,12 @@
 package com.equiowork.backend.service;
 
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -119,9 +124,47 @@ public class DefaultJobService implements JobService {
     @Override
     @Transactional(readOnly = true)
     public List<JobApplicationResponse> getApplications(String email) {
-        return applicationRepository.findByEmployeeOrderByAppliedAtDesc(findEmployee(email)).stream()
-            .map(JobApplicationResponse::new)
+        List<JobApplication> applications =
+            applicationRepository.findByEmployeeOrderByAppliedAtAscIdAsc(findEmployee(email));
+        Map<Long, Integer> queuePositions = new HashMap<>();
+        Set<Long> processedJobIds = new HashSet<>();
+        Set<Long> processedDigitalRecordIds = new HashSet<>();
+        for (JobApplication application : applications) {
+            if (application.getJob() != null && processedJobIds.add(application.getJob().getId())) {
+                assignQueuePositions(
+                    applicationRepository.findByJob_IdOrderByAppliedAtAscIdAsc(application.getJob().getId()),
+                    queuePositions
+                );
+            } else if (application.getDigitalRecord() != null
+                && processedDigitalRecordIds.add(application.getDigitalRecord().getId())) {
+                assignQueuePositions(
+                    applicationRepository.findByDigitalRecord_IdOrderByAppliedAtAscIdAsc(
+                        application.getDigitalRecord().getId()
+                    ),
+                    queuePositions
+                );
+            } else if (application.getJob() == null && application.getDigitalRecord() == null) {
+                throw new IllegalStateException("Application is not attached to a job or digital record.");
+            }
+        }
+        return applications.stream()
+            .map(application -> new JobApplicationResponse(
+                application, queuePositions.getOrDefault(application.getId(), 0)
+            ))
             .toList();
+    }
+
+    private void assignQueuePositions(
+        List<JobApplication> queue,
+        Map<Long, Integer> queuePositions
+    ) {
+        int position = 0;
+        for (JobApplication queued : queue) {
+            if (!isCancelled(queued)) {
+                position++;
+                queuePositions.put(queued.getId(), position);
+            }
+        }
     }
 
     @Override
@@ -136,7 +179,12 @@ public class DefaultJobService implements JobService {
         application.setEmployee(employee);
         application.setJob(job);
         application.setCoverNote(request.getCoverNote() == null ? null : request.getCoverNote().trim());
-        return new JobApplicationResponse(applicationRepository.save(application));
+        JobApplication saved = applicationRepository.save(application);
+        List<JobApplication> queue = applicationRepository.findByJob_IdOrderByAppliedAtAscIdAsc(jobId).stream()
+            .filter(item -> !isCancelled(item))
+            .toList();
+        int queuePosition = queue.indexOf(saved) + 1;
+        return new JobApplicationResponse(saved, queuePosition);
     }
 
     @Override
@@ -145,9 +193,11 @@ public class DefaultJobService implements JobService {
         Employee employee = findEmployee(email);
         JobApplication application = applicationRepository.findByEmployeeAndJobId(employee, jobId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Application not found."));
-        if (application.getStatus() != JobApplication.Status.APPLIED) {
+        if (application.getStatus() != JobApplication.Status.APPLIED
+            && application.getStatus() != JobApplication.Status.PENDING) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Only pending applications can be cancelled.");
         }
+        application.setCancelledAt(Instant.now());
         application.setStatus(JobApplication.Status.CANCELLED);
         applicationRepository.save(application);
     }
@@ -184,5 +234,10 @@ public class DefaultJobService implements JobService {
 
     private boolean isBlank(String value) {
         return value == null || value.isBlank();
+    }
+
+    private boolean isCancelled(JobApplication application) {
+        return application.getStatus() == JobApplication.Status.CANCELLED
+            || application.getStatus() == JobApplication.Status.CANCELLED_AFTER_ARRIVAL;
     }
 }

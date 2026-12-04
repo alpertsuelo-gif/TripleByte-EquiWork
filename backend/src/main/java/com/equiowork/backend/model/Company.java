@@ -24,6 +24,13 @@ public class Company {
     private String areaCode;
     private String phoneNumber;
     private String fullPhoneNumber;
+    private String industry;
+    private String location;
+    private String teamSize;
+    private String website;
+    private String bio;
+    private String timezone;
+    private boolean publicVisibility;
 
     @OneToOne
     @JoinColumn(name = "owner_id", unique = true)
@@ -46,6 +53,27 @@ public class Company {
 
     public String getFullPhoneNumber() { return fullPhoneNumber; }
     public void setFullPhoneNumber(String fullPhoneNumber) { this.fullPhoneNumber = fullPhoneNumber; }
+
+    public String getIndustry() { return industry; }
+    public void setIndustry(String industry) { this.industry = industry; }
+
+    public String getLocation() { return location; }
+    public void setLocation(String location) { this.location = location; }
+
+    public String getTeamSize() { return teamSize; }
+    public void setTeamSize(String teamSize) { this.teamSize = teamSize; }
+
+    public String getWebsite() { return website; }
+    public void setWebsite(String website) { this.website = website; }
+
+    public String getBio() { return bio; }
+    public void setBio(String bio) { this.bio = bio; }
+
+    public String getTimezone() { return timezone; }
+    public void setTimezone(String timezone) { this.timezone = timezone; }
+
+    public boolean isPublicVisibility() { return publicVisibility; }
+    public void setPublicVisibility(boolean publicVisibility) { this.publicVisibility = publicVisibility; }
 
     public Employer getOwner() { return owner; }
     public void setOwner(Employer owner) { this.owner = owner; }

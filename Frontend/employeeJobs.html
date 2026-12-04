@@ -675,8 +675,144 @@
         }
 
         .workspace-grid.hidden,
-        .tracker-view.hidden {
+        .tracker-view.hidden,
+        .records-view.hidden {
             display: none;
+        }
+
+        .records-view {
+            background: var(--glass-card);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-md);
+            padding: 24px;
+        }
+
+        .records-view__head,
+        .digital-record__head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .records-view__head {
+            margin-bottom: 20px;
+        }
+
+        .records-view__head p,
+        .digital-record__meta {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .records-toolbar {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(180px, 240px);
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .records-toolbar label {
+            display: grid;
+            gap: 6px;
+            color: var(--ink-soft);
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .records-toolbar input,
+        .records-toolbar select {
+            width: 100%;
+            min-height: 42px;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            background: var(--white);
+            color: var(--ink);
+            padding: 8px 11px;
+        }
+
+        .digital-records-list {
+            display: grid;
+            gap: 14px;
+        }
+
+        .digital-records-empty {
+            margin: 0;
+            padding: 18px;
+            border: 1px dashed var(--line);
+            border-radius: 12px;
+            color: var(--muted);
+        }
+
+        .digital-record {
+            display: grid;
+            gap: 12px;
+            padding: 18px;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            background: var(--white);
+        }
+
+        .digital-record__head h3 {
+            margin-bottom: 4px;
+        }
+
+        .digital-record__status {
+            flex-shrink: 0;
+            border-radius: 999px;
+            background: var(--brand-soft);
+            padding: 6px 10px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .digital-record__facts,
+        .digital-record__events,
+        .digital-record__reviews {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 8px 14px;
+            color: var(--ink-soft);
+            font-size: 12px;
+        }
+
+        .digital-record__facts strong,
+        .digital-record__events strong,
+        .digital-record__reviews strong {
+            color: var(--ink);
+        }
+
+        .digital-record__section-title {
+            margin: 4px 0 2px;
+            font-size: 13px;
+        }
+
+        .record-review-form {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            align-items: end;
+            gap: 10px;
+        }
+
+        .record-review-form label {
+            display: grid;
+            gap: 5px;
+            color: var(--ink-soft);
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .record-review-form select,
+        .record-review-form textarea {
+            width: 100%;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 8px;
+        }
+
+        .record-review-form textarea {
+            resize: vertical;
         }
 
         .filter-sidebar {
@@ -2403,6 +2539,9 @@
                     <button type="button" class="nav-link" data-tab="applied">
                         My Applications <span class="nav-badge" id="appliedBadge">0</span>
                     </button>
+                    <button type="button" class="nav-link" data-tab="records">
+                        Digital Records <span class="nav-badge" id="recordsBadge">0</span>
+                    </button>
                     <button type="button" class="nav-link" data-tab="saved">
                         Saved Jobs <span class="nav-badge" id="savedBadge">0</span>
                     </button>
@@ -2443,18 +2582,28 @@
                     </div>
 
                     <a href="employeeProfile.html" class="icon-link" title="Profile" aria-label="Profile">
-                        <img src="assets/profile-icon.png" alt="Profile" class="nav-icon-img"
-                            onerror="this.onerror=null;this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2218%22 height=%2218%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23292313%22 stroke-width=%222%22><path d=%22M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2%22/><circle cx=%2212%22 cy=%227%22 r=%224%22/></svg>';">
+                        <svg class="nav-icon-img" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                            <circle cx="12" cy="7" r="4" />
+                        </svg>
                     </a>
 
                     <a href="employeeSettings.html" class="icon-link" title="Settings" aria-label="Settings">
-                        <img src="assets/settings-icon.png" alt="Settings" class="nav-icon-img"
-                            onerror="this.onerror=null;this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2218%22 height=%2218%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23292313%22 stroke-width=%222%22><circle cx=%2212%22 cy=%2212%22 r=%223%22/><path d=%22M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z%22/></svg>';">
+                        <svg class="nav-icon-img" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="3.5" />
+                            <path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4" />
+                        </svg>
                     </a>
 
                     <a href="signIn.html" class="icon-link danger" title="Sign Out" aria-label="Sign Out">
-                        <img src="assets/signout-icon.png" alt="Sign Out" class="nav-icon-img"
-                            onerror="this.onerror=null;this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2218%22 height=%2218%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23dc2626%22 stroke-width=%222%22><path d=%22M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4%22/><polyline points=%2216 17 21 12 16 7%22/><line x1=%2221%22 y1=%2212%22 x2=%229%22 y2=%2212%22/></svg>';">
+                        <svg class="nav-icon-img" viewBox="0 0 24 24" fill="none" stroke="var(--danger)"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                            <polyline points="16 17 21 12 16 7" />
+                            <line x1="21" y1="12" x2="9" y2="12" />
+                        </svg>
                     </a>
                 </div>
             </nav>
@@ -2652,6 +2801,35 @@
 
         </div>
 
+        <section class="records-view hidden" id="recordsView" aria-labelledby="recordsHeading">
+            <header class="records-view__head">
+                <div>
+                    <h1 id="recordsHeading">Digital Work Records</h1>
+                    <p>Review saved job, application, lifecycle, compensation, and review details from your account history.</p>
+                </div>
+                <strong id="recordsCount">0 records</strong>
+            </header>
+            <div class="records-toolbar">
+                <label for="recordSearchInput">Search records
+                    <input type="search" id="recordSearchInput" placeholder="Job, employer, location, or record details">
+                </label>
+                <label for="recordStatusFilter">Application status
+                    <select id="recordStatusFilter">
+                        <option value="">All statuses</option>
+                        <option value="APPLIED">Applied</option>
+                        <option value="PENDING">Pending</option>
+                        <option value="ACCEPTED">Accepted</option>
+                        <option value="IN_PROGRESS">In progress</option>
+                        <option value="COMPLETED">Completed</option>
+                        <option value="NO_SHOW">No-show</option>
+                        <option value="CANCELLED">Cancelled</option>
+                        <option value="CANCELLED_AFTER_ARRIVAL">Cancelled after arrival</option>
+                    </select>
+                </label>
+            </div>
+            <div class="digital-records-list" id="digitalRecordsList" aria-live="polite"></div>
+        </section>
+
         <!-- =========================================================
              VIEW 2: BUILT-IN JOB APPLICATION DETAIL TRACKER
              ========================================================= -->
@@ -2815,7 +2993,7 @@
                                 <rect x="2" y="6" width="20" height="12" rx="2" />
                                 <circle cx="12" cy="12" r="2.5" />
                             </svg>
-                            <span id="trkWageBadge">₱500 / day (Validated Fair Wage)</span>
+                            <span id="trkWageBadge">₱500 / day · guideline status unavailable</span>
                         </span>
                     </div>
                 </div>
@@ -2850,6 +3028,7 @@
                         </div>
                     </div>
 
+                    <div id="trkLifecycleDetails" style="display:grid;gap:6px;margin:14px 0;padding:12px;border:1px solid var(--line);border-radius:12px;font-size:12px;color:var(--ink-soft);"></div>
                     <div class="audit-timeline" id="trkAuditTimeline"></div>
 
                     <button type="button" class="record-link-btn" id="trkOpenWorkRecordBtn">
@@ -2874,6 +3053,7 @@
     <!-- TOAST CONTAINER -->
     <div class="toast-container" id="toastContainer"></div>
 
+    <script src="auth.js?v=role-scoped-auth-data"></script>
     <script>
         const SEED_JOBS_DTO = [
             {
@@ -2956,7 +3136,6 @@
                 applicantsCount: 2,
                 postedDaysAgo: 0,
                 postedLabel: "Posted just now",
-                applicationStatus: "NOT_STARTED",
                 description: "Yard cleanup, grass trimming, pruning ornamental plants, and basic garden upkeep for a residential property in Batangas City.",
                 highlights: [
                     "₱500 / day paid immediately after shift",
@@ -3015,10 +3194,9 @@
                 applicantsCount: 1,
                 postedDaysAgo: 3,
                 postedLabel: "3 days ago",
-                applicationStatus: "COMPLETED",
                 description: "Troubleshoot flickering hallway lights, replace two worn wall outlets, and tighten loose kitchen cabinet hinges at a residential home in Barangay Kumintang Ilaya.",
                 highlights: [
-                    "₱500 / day (Validated Fair Wage)",
+                    "Compensation shown as posted; guideline validation data unavailable",
                     "FCFS #1 • 100% skill match confirmed",
                     "Persistent digital work record & e-receipt issued"
                 ]
@@ -3045,7 +3223,6 @@
                 applicantsCount: 3,
                 postedDaysAgo: 1,
                 postedLabel: "1 day ago",
-                applicationStatus: "IN_PROGRESS",
                 description: "General home tidying, kitchen and bathroom sanitizing, and light market errands for a small family residence near Nuvali/Calamba.",
                 highlights: [
                     "₱550 / day with free meals and transport allowance",
@@ -3063,10 +3240,25 @@
                     "On-call / Day Rate": "badge-blue",
                     "Contract": "badge-pink"
                 };
-                const currency = dto.currency || "₱";
+                const currencyCode = dto.currency || "PHP";
+                const currency = currencyCode === "PHP" || currencyCode === "₱" ? "₱" : `${currencyCode} `;
                 const rateAmount = Number(dto.rateAmount ?? 0);
                 const rateUnit = dto.rateUnit || "day";
                 const formattedPay = `${currency}${rateAmount.toLocaleString()} / ${rateUnit}`;
+                const guidelineMinimum = dto.guidelineMinimum == null
+                    ? null
+                    : `${currency}${Number(dto.guidelineMinimum).toLocaleString()} / ${rateUnit}`;
+                const hasGuidelineReference = dto.validationStatus === "MEETS_GUIDELINE"
+                    && guidelineMinimum !== null
+                    && Boolean(dto.sourceLabel)
+                    && Number(dto.guidelineVersion) > 0;
+                const guidelineStatusLabel = hasGuidelineReference
+                    ? "Meets sample guideline"
+                    : dto.validationStatus === "BELOW_GUIDELINE"
+                        ? "Below sample guideline"
+                        : dto.validationStatus === "NO_GUIDELINE"
+                            ? "No matching guideline configured"
+                            : "No guideline check recorded";
                 const monthlyEquivalent = rateUnit === "day" ? rateAmount * 22 : rateAmount;
                 const company = dto.companyName || "Verified Employer";
                 const initials = dto.companyInitials || company.split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase();
@@ -3091,19 +3283,25 @@
                     rateUnit,
                     monthlyEquivalent,
                     payDisplay: formattedPay,
+                    guidelineMinimumDisplay: guidelineMinimum,
+                    guidelineVersion: dto.guidelineVersion,
+                    sourceLabel: dto.sourceLabel,
+                    validationStatus: dto.validationStatus || "NOT_CHECKED",
+                    guidelineStatusLabel,
+                    guidelineDisclaimer: dto.guidelineDisclaimer
+                        || "Sample system references only; not official wage determinations.",
                     startSchedule: dto.startSchedule || "Tomorrow, 8:00 AM",
                     startsTomorrow: Boolean(dto.startsTomorrow),
                     applicantsCount: dto.applicantsCount ?? 0,
                     postedDaysAgo: dto.postedDaysAgo ?? 0,
                     posted: dto.postedLabel || "Posted just now",
                     description: dto.description || "",
-                    highlights: Array.isArray(dto.highlights) ? dto.highlights : [],
-                    applicationStatus: dto.applicationStatus || null
+                    highlights: Array.isArray(dto.highlights) ? dto.highlights : []
                 };
             }
 
             static async fetchJobs(filters = {}) {
-                const token = localStorage.getItem("equiwork_jwt");
+                const token = EquiWorkAuth.getToken("EMPLOYEE");
                 if (!token) throw new Error("Please sign in to browse and apply for jobs.");
                 const params = new URLSearchParams();
                 if (filters.keyword) params.set("keyword", filters.keyword);
@@ -3125,7 +3323,11 @@
                     payload = null;
                 }
                 if (!response.ok) {
-                    throw new Error(payload?.message || "Unable to load jobs from the server.");
+                    const error = new Error(payload?.message || `Unable to load jobs from the server (HTTP ${response.status}).`);
+                    error.status = response.status;
+                    error.authRole = "EMPLOYEE";
+                    error.authToken = token;
+                    throw error;
                 }
                 let results = (payload || []).map(this.normalizeJobDTO);
                 state.allCatalog = results;
@@ -3152,7 +3354,7 @@
             }
 
             static async requestEmployee(path, options = {}) {
-                const token = localStorage.getItem("equiwork_jwt");
+                const token = EquiWorkAuth.getToken("EMPLOYEE");
                 if (!token) throw new Error("Please sign in to use employee job features.");
                 const response = await fetch(`http://localhost:8080/api/employee${path}`, {
                     ...options,
@@ -3170,7 +3372,11 @@
                     payload = null;
                 }
                 if (!response.ok) {
-                    throw new Error(payload?.message || "The server could not complete this request.");
+                    const error = new Error(payload?.message || `The server could not complete this request (HTTP ${response.status}).`);
+                    error.status = response.status;
+                    error.authRole = "EMPLOYEE";
+                    error.authToken = token;
+                    throw error;
                 }
                 return payload;
             }
@@ -3181,6 +3387,7 @@
             jobs: [],
             savedIds: new Set(),
             applications: new Map(),
+            records: [],
             activeTab: "all",
             quickChip: "all",
             viewMode: "board",
@@ -3190,7 +3397,11 @@
         const topGlassHeader = document.getElementById("topGlassHeader");
         const workspaceGrid = document.getElementById("workspaceGrid");
         const trackerView = document.getElementById("trackerView");
+        const recordsView = document.getElementById("recordsView");
         const jobsGrid = document.getElementById("jobsGrid");
+        const digitalRecordsList = document.getElementById("digitalRecordsList");
+        const recordSearchInput = document.getElementById("recordSearchInput");
+        const recordStatusFilter = document.getElementById("recordStatusFilter");
         const resultsCount = document.getElementById("resultsCount");
         const drawer = document.getElementById("jobDrawer");
         const drawerBackdrop = document.getElementById("drawerBackdrop");
@@ -3201,6 +3412,275 @@
                 .replace(/</g, "&lt;")
                 .replace(/>/g, "&gt;")
                 .replace(/"/g, "&quot;");
+        }
+
+        function formatLifecycleTime(value) {
+            return value ? new Date(value).toLocaleString() : "";
+        }
+
+        function formatPesoAmount(value) {
+            return `₱${Number(value).toLocaleString("en-PH", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            })}`;
+        }
+
+        function cancellationCompensationFor(agreedPayAmount) {
+            const agreedPayCents = Math.round(Number(agreedPayAmount) * 100);
+            return Math.floor((agreedPayCents * 30 + 50) / 100) / 100;
+        }
+
+        function applicationFromDto(application) {
+            return {
+                id: application.id,
+                status: application.status,
+                queuePosition: application.queuePosition,
+                digitalRecord: application.digitalRecord === true,
+                appliedAt: application.appliedAt,
+                acceptedAt: application.acceptedAt,
+                cancelledAt: application.cancelledAt,
+                completedAt: application.completedAt,
+                agreedPayAmount: application.agreedPayAmount,
+                arrivedAt: application.arrivedAt,
+                noShowAt: application.noShowAt,
+                cancelledAfterArrivalAt: application.cancelledAfterArrivalAt,
+                cancellationCompensationAmount: application.cancellationCompensationAmount,
+                employeeReviewRating: application.employeeReviewRating,
+                employeeReviewComment: application.employeeReviewComment,
+                employeeReviewedAt: application.employeeReviewedAt,
+                employerReviewRating: application.employerReviewRating,
+                employerReviewComment: application.employerReviewComment,
+                employerReviewedAt: application.employerReviewedAt
+            };
+        }
+
+        function applicationLifecycleMarkup(appRecord, compact = false) {
+            if (!appRecord) return "";
+            const statusLabels = {
+                APPLIED: "Application pending",
+                PENDING: "Application pending",
+                ACCEPTED: "Accepted",
+                IN_PROGRESS: "In progress",
+                COMPLETED: "Completed",
+                NO_SHOW: "No-show recorded",
+                CANCELLED: "Application cancelled",
+                CANCELLED_AFTER_ARRIVAL: "Cancelled after arrival"
+            };
+            const details = [];
+            if (appRecord.arrivedAt) details.push(`Arrival confirmed: ${formatLifecycleTime(appRecord.arrivedAt)}`);
+            if (appRecord.completedAt) details.push(`Work completed: ${formatLifecycleTime(appRecord.completedAt)}`);
+            if (appRecord.noShowAt) details.push(`No-show recorded: ${formatLifecycleTime(appRecord.noShowAt)}`);
+            if (appRecord.cancelledAfterArrivalAt) {
+                details.push(`Cancelled after arrival: ${formatLifecycleTime(appRecord.cancelledAfterArrivalAt)}`);
+            } else if (appRecord.cancelledAt) {
+                details.push(`Application cancelled: ${formatLifecycleTime(appRecord.cancelledAt)}`);
+            }
+
+            let compensation = appRecord.cancellationCompensationAmount;
+            let compensationLabel = "30% cancellation compensation";
+            if (compensation == null && ["ACCEPTED", "IN_PROGRESS"].includes(appRecord.status)
+                && appRecord.agreedPayAmount != null) {
+                compensation = cancellationCompensationFor(appRecord.agreedPayAmount);
+                compensationLabel = "30% compensation if cancelled after arrival";
+            }
+            if (compensation != null) details.push(`${compensationLabel}: ${formatPesoAmount(compensation)}`);
+
+            if (appRecord.employerReviewRating != null) {
+                const reviewText = `Employer's review of you: ${appRecord.employerReviewRating}★`
+                    + (appRecord.employerReviewComment ? ` · ${appRecord.employerReviewComment}` : "");
+                details.push(reviewText);
+            }
+            if (appRecord.employeeReviewRating != null) {
+                const reviewText = `Your review of employer: ${appRecord.employeeReviewRating}★`
+                    + (appRecord.employeeReviewComment ? ` · ${appRecord.employeeReviewComment}` : "");
+                details.push(reviewText);
+            }
+            if (!details.length && !appRecord.status) return "";
+
+            const content = [
+                `<strong>Application status:</strong> ${escapeHtml(statusLabels[appRecord.status] || appRecord.status || "Unavailable")}`,
+                ...details.map(detail => escapeHtml(detail))
+            ];
+            return `<div class="application-lifecycle-details" style="display:grid;gap:${compact ? "3px" : "6px"};margin:${compact ? "6px 0" : "12px 0"};padding:${compact ? "8px" : "12px"};border:1px solid var(--line);border-radius:10px;font-size:${compact ? "11px" : "12px"};color:var(--ink-soft);">${content.map(item => `<div>${item}</div>`).join("")}</div>`;
+        }
+
+        function formatRecordMoney(value, currency) {
+            const formatted = Number(value).toLocaleString("en-PH", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+            return currency && currency !== "PHP" ? `${currency} ${formatted}` : `₱${formatted}`;
+        }
+
+        function recordStatusLabel(status) {
+            return ({
+                APPLIED: "Applied",
+                PENDING: "Pending",
+                ACCEPTED: "Accepted",
+                IN_PROGRESS: "In progress",
+                COMPLETED: "Completed",
+                NO_SHOW: "No-show",
+                CANCELLED: "Cancelled",
+                CANCELLED_AFTER_ARRIVAL: "Cancelled after arrival"
+            })[status] || status || "Status unavailable";
+        }
+
+        function renderDigitalRecords() {
+            if (!digitalRecordsList) return;
+            const query = recordSearchInput?.value.trim().toLowerCase() || "";
+            const selectedStatus = recordStatusFilter?.value || "";
+            const records = state.records
+                .filter(record => !selectedStatus || record.status === selectedStatus)
+                .filter(record => {
+                    if (!query) return true;
+                    return [
+                        record.id,
+                        record.jobTitle,
+                        record.jobDescription,
+                        record.jobLocation,
+                        record.jobWorkType,
+                        record.jobClassification,
+                        record.companyName,
+                        record.employerName,
+                        record.status,
+                        record.jobPostingStatus
+                    ].some(value => String(value || "").toLowerCase().includes(query));
+                })
+                .sort((left, right) => new Date(right.appliedAt || 0) - new Date(left.appliedAt || 0));
+            const count = document.getElementById("recordsCount");
+            if (count) count.textContent = `${records.length} ${records.length === 1 ? "record" : "records"}`;
+
+            if (records.length === 0) {
+                digitalRecordsList.innerHTML = state.records.length
+                    ? '<p class="digital-records-empty">No records match these filters.</p>'
+                    : '<p class="digital-records-empty">No application records are available yet. Applications and their outcomes will appear here.</p>';
+                return;
+            }
+
+            digitalRecordsList.innerHTML = records.map(record => {
+                const status = recordStatusLabel(record.status);
+                const postingStatus = record.jobPostingStatus === "ARCHIVED"
+                    ? "Archived"
+                    : record.jobPostingStatus === "ACTIVE" ? "Active" : "Unavailable";
+                const currency = record.jobCurrency || "PHP";
+                const postedPay = record.jobPayAmount == null
+                    ? "Not recorded"
+                    : `${formatRecordMoney(record.jobPayAmount, currency)}${record.jobPayUnit ? ` / ${record.jobPayUnit}` : ""}`;
+                const agreedPay = record.agreedPayAmount == null
+                    ? "Not agreed yet"
+                    : formatRecordMoney(record.agreedPayAmount, currency);
+                const compensation = record.cancellationCompensationAmount == null
+                    ? "Not applicable"
+                    : formatRecordMoney(record.cancellationCompensationAmount, currency);
+                const events = [
+                    ["Applied", record.appliedAt],
+                    ["Accepted", record.acceptedAt],
+                    ["Arrival confirmed", record.arrivedAt],
+                    ["Work completed", record.completedAt],
+                    ["No-show recorded", record.noShowAt],
+                    ["Cancelled after arrival", record.cancelledAfterArrivalAt],
+                    ["Application cancelled", record.cancelledAt && !record.cancelledAfterArrivalAt ? record.cancelledAt : null],
+                    ["Your review submitted", record.employeeReviewedAt],
+                    ["Employer review submitted", record.employerReviewedAt]
+                ].filter(([, timestamp]) => timestamp);
+                const eventMarkup = events.length
+                    ? events.map(([label, timestamp]) => `<div><strong>${label}:</strong> ${escapeHtml(formatLifecycleTime(timestamp))}</div>`).join("")
+                    : "<div>No lifecycle timestamps recorded.</div>";
+                const reviewMarkup = [
+                    `<div><strong>Your review of employer:</strong> ${record.employeeReviewRating == null
+                        ? "Not submitted"
+                        : `${record.employeeReviewRating}★${record.employeeReviewComment ? ` · ${escapeHtml(record.employeeReviewComment)}` : ""}`}</div>`,
+                    `<div><strong>Employer's review of you:</strong> ${record.employerReviewRating == null
+                        ? "Not submitted"
+                        : `${record.employerReviewRating}★${record.employerReviewComment ? ` · ${escapeHtml(record.employerReviewComment)}` : ""}`}</div>`
+                ].join("");
+                const canReview = ["COMPLETED", "CANCELLED_AFTER_ARRIVAL"].includes(record.status)
+                    && !record.employeeReviewedAt;
+                const reviewForm = canReview
+                    ? `<form class="record-review-form" data-record-review="${escapeHtml(record.id)}">
+                        <label>Rate employer
+                            <select name="rating" required>
+                                <option value="">Choose rating</option>
+                                <option value="5">5 stars</option><option value="4">4 stars</option>
+                                <option value="3">3 stars</option><option value="2">2 stars</option>
+                                <option value="1">1 star</option>
+                            </select>
+                        </label>
+                        <label>Review comment
+                            <textarea name="comment" rows="2" maxlength="2000" placeholder="Share your experience"></textarea>
+                        </label>
+                        <button type="submit" class="search-submit-btn">Submit review</button>
+                    </form>`
+                    : "";
+                const guidelineDetails = record.sourceLabel
+                    ? `<div><strong>Wage reference:</strong> ${escapeHtml(record.sourceLabel)} · version ${escapeHtml(record.guidelineVersion)}</div>`
+                    : "";
+
+                return `<article class="digital-record">
+                    <header class="digital-record__head">
+                        <div>
+                            <h3>${escapeHtml(record.jobTitle || "Job posting")}</h3>
+                            <p class="digital-record__meta">${escapeHtml(record.companyName || record.employerName || "Employer")} · ${escapeHtml(record.jobLocation || "Location unavailable")}</p>
+                        </div>
+                        <span class="digital-record__status">${escapeHtml(status)}</span>
+                    </header>
+                    ${record.jobDescription ? `<p>${escapeHtml(record.jobDescription)}</p>` : ""}
+                    <div class="digital-record__facts">
+                        <div><strong>Job posting:</strong> ${escapeHtml(postingStatus)} · Posted ${escapeHtml(formatLifecycleTime(record.jobPostedAt) || "date unavailable")}${record.jobArchivedAt ? ` · Archived ${escapeHtml(formatLifecycleTime(record.jobArchivedAt))}` : ""}</div>
+                        <div><strong>Work details:</strong> ${escapeHtml(record.jobClassification || "Classification unavailable")} · ${escapeHtml(record.jobWorkType || "Work type unavailable")}</div>
+                        <div><strong>Posted compensation:</strong> ${escapeHtml(postedPay)}</div>
+                        <div><strong>Agreed compensation:</strong> ${escapeHtml(agreedPay)}</div>
+                        <div><strong>Recorded FCFS position:</strong> ${record.queuePosition > 0 ? `#${escapeHtml(record.queuePosition)}` : "No queue position recorded"}</div>
+                        <div><strong>30% cancellation compensation:</strong> ${escapeHtml(compensation)}</div>
+                        ${guidelineDetails}
+                    </div>
+                    <h4 class="digital-record__section-title">Application timeline</h4>
+                    <div class="digital-record__events">${eventMarkup}</div>
+                    <h4 class="digital-record__section-title">Reviews</h4>
+                    <div class="digital-record__reviews">${reviewMarkup}</div>
+                    ${reviewForm}
+                </article>`;
+            }).join("");
+        }
+
+        function guidelineReferenceMarkup(job) {
+            const hasReference = job.validationStatus === "MEETS_GUIDELINE"
+                && job.guidelineMinimumDisplay
+                && job.sourceLabel
+                && Number(job.guidelineVersion) > 0;
+            const reference = hasReference
+                ? `${job.sourceLabel} · Reference minimum ${job.guidelineMinimumDisplay} · Version ${job.guidelineVersion}`
+                : job.validationStatus === "BELOW_GUIDELINE"
+                    ? "Pay is below the configured sample guideline minimum."
+                    : job.validationStatus === "NO_GUIDELINE"
+                        ? "No matching guideline is configured for this job."
+                        : "No guideline check is recorded for this job.";
+            return `
+                <div style="font-size:11.5px;line-height:1.5;color:var(--muted);margin:8px 0;">
+                    <strong>${escapeHtml(job.guidelineStatusLabel)}</strong>
+                    <div>${escapeHtml(reference)}</div>
+                    <small>${escapeHtml(job.guidelineDisclaimer)}</small>
+                </div>
+            `;
+        }
+
+        function setApplicationRecords(applications) {
+            if (!Array.isArray(applications)) {
+                throw new Error("The server returned an invalid application-record response.");
+            }
+            state.records = applications;
+            state.applications = new Map(
+                applications
+                    .filter(application => application.status !== "CANCELLED" && application.digitalRecord !== true)
+                    .map(application => [application.jobId, applicationFromDto(application)])
+            );
+            updateNavBadges();
+        }
+
+        async function refreshApplicationRecords() {
+            const applications = await EquiWorkApi.requestEmployee("/applications");
+            setApplicationRecords(applications);
+            renderDigitalRecords();
         }
 
         function showToast(message) {
@@ -3222,14 +3702,21 @@
         function showFeedTab(tabName) {
             state.trackedJobId = null;
             state.activeTab = tabName;
-            topGlassHeader.classList.remove("tracker-active");
+            const showRecords = tabName === "records";
+            topGlassHeader.classList.toggle("tracker-active", showRecords);
             trackerView.classList.add("hidden");
-            workspaceGrid.classList.remove("hidden");
+            workspaceGrid.classList.toggle("hidden", showRecords);
+            recordsView.classList.toggle("hidden", !showRecords);
 
             document.querySelectorAll("#navTabs .nav-link").forEach(btn => {
                 btn.classList.toggle("active", btn.dataset.tab === tabName);
             });
-            renderJobs();
+            if (showRecords) {
+                renderDigitalRecords();
+                refreshApplicationRecords().catch(error => showToast(error.message));
+            } else {
+                renderJobs();
+            }
         }
 
         function openJobTracker(jobId) {
@@ -3241,6 +3728,7 @@
 
             topGlassHeader.classList.add("tracker-active");
             workspaceGrid.classList.add("hidden");
+            recordsView.classList.add("hidden");
             trackerView.classList.remove("hidden");
 
             document.querySelectorAll("#navTabs .nav-link").forEach(btn => {
@@ -3260,6 +3748,53 @@
             showFeedTab(tabBtn.dataset.tab);
         });
 
+        recordSearchInput?.addEventListener("input", renderDigitalRecords);
+        recordStatusFilter?.addEventListener("change", renderDigitalRecords);
+        digitalRecordsList?.addEventListener("submit", async (event) => {
+            const form = event.target.closest(".record-review-form");
+            if (!form) return;
+            event.preventDefault();
+            const recordId = form.dataset.recordReview;
+            const record = state.records.find(item => String(item.id) === recordId);
+            const formData = new FormData(form);
+            const rating = Number(formData.get("rating"));
+            const comment = String(formData.get("comment") || "").trim();
+            if (!record || !Number.isInteger(rating) || rating < 1 || rating > 5) return;
+
+            const submitButton = form.querySelector('button[type="submit"]');
+            if (submitButton) submitButton.disabled = true;
+            try {
+                const reviewResponse = await EquiWorkApi.requestEmployee(
+                    `/applications/${encodeURIComponent(record.id)}/review`,
+                    {
+                        method: "POST",
+                        body: JSON.stringify({ rating, comment })
+                    }
+                );
+                state.records = state.records.map(item => String(item.id) === recordId
+                    ? {
+                        ...item,
+                        employeeReviewRating: reviewResponse.employeeReviewRating,
+                        employeeReviewComment: reviewResponse.employeeReviewComment,
+                        employeeReviewedAt: reviewResponse.employeeReviewedAt
+                    }
+                    : item);
+                const currentApplication = state.applications.get(record.jobId);
+                if (currentApplication) {
+                    state.applications.set(record.jobId, {
+                        ...currentApplication,
+                        ...applicationFromDto(reviewResponse)
+                    });
+                }
+                renderDigitalRecords();
+                renderJobs();
+                showToast("Employer rating and review submitted.");
+            } catch (error) {
+                showToast(error instanceof Error ? error.message : "The review could not be submitted.");
+                if (submitButton) submitButton.disabled = false;
+            }
+        });
+
         /* =========================================================
            TRACKER RENDERING & INTERACTIONS
            ========================================================= */
@@ -3269,41 +3804,46 @@
         const DOT_SVG = `<span style="width:9px;height:9px;border-radius:50%;background:currentColor;display:block;"></span>`;
 
         function getTrackerSteps(job, status) {
+            const appRecord = state.applications.get(job.id) || {};
             return [
                 {
                     title: "Job Applied",
-                    timestamp: "11/17/2026 12:36",
+                    timestamp: formatLifecycleTime(appRecord.appliedAt) || "Recorded",
                     note: "Application submitted via EquiWork Worker Profile and queued under FCFS slot #1."
                 },
                 {
                     title: "Matched / Approved",
-                    timestamp: "11/17/2026 14:15",
+                    timestamp: formatLifecycleTime(appRecord.acceptedAt) || "Pending",
                     note: `Provider ${job.providerPerson} confirmed your FCFS #1 allocation (100% skill match).`
                 },
                 {
                     title: "Work Started",
-                    timestamp: status === "NOT_STARTED" ? "Scheduled" : "11/18/2026 08:00",
-                    note: status === "NOT_STARTED"
+                    timestamp: formatLifecycleTime(appRecord.arrivedAt) || "Scheduled",
+                    note: !appRecord.arrivedAt
                         ? `Shift scheduled to begin at ${job.location} (${job.startSchedule}).`
-                        : `Worker checked in on-site at ${job.location}.`
+                        : `Your arrival was confirmed on-site at ${job.location}.`
                 },
                 {
                     title: "Work Completed",
-                    timestamp: status === "COMPLETED" ? "11/21/2026 17:30" : "Pending sign-off",
+                    timestamp: status === "COMPLETED"
+                        ? formatLifecycleTime(appRecord.completedAt) || "Completion recorded"
+                        : "Pending sign-off",
                     note: status === "COMPLETED"
                         ? `All tasks inspected and signed off by provider. Agreed pay of ${job.payDisplay} confirmed.`
                         : "Will be marked completed once provider confirms end of work."
                 },
                 {
                     title: "Rate Employer",
-                    timestamp: "Due by 12/21/2026",
+                    timestamp: appRecord.employeeReviewedAt
+                        ? formatLifecycleTime(appRecord.employeeReviewedAt)
+                        : ["COMPLETED", "CANCELLED_AFTER_ARRIVAL"].includes(status) ? "Review available" : "Not available",
                     note: `Leave a star rating and feedback for ${job.providerPerson} to finalize your digital work record.`
                 }
             ];
         }
 
         function renderTracker(job) {
-            const appRecord = state.applications.get(job.id) || { status: "NOT_STARTED", rated: false, ratingStars: 5, ratingReview: "" };
+            const appRecord = state.applications.get(job.id) || { status: "NOT_STARTED" };
             const status = appRecord.status;
 
             document.getElementById("trkJobCodePill").textContent = `JOB ID: ${job.jobCode}`;
@@ -3314,7 +3854,7 @@
             document.getElementById("trkProviderPhone").textContent = job.providerPhone;
             document.getElementById("trkLocation").textContent = job.location;
             document.getElementById("trkWorkType").textContent = `${job.employmentType} / Micro-job`;
-            document.getElementById("trkWageBadge").textContent = `${job.payDisplay} (Validated Fair Wage)`;
+            document.getElementById("trkWageBadge").textContent = `${job.payDisplay} · ${job.guidelineStatusLabel}`;
             document.getElementById("trkAgreedPay").textContent = job.payDisplay;
 
             document.getElementById("trkStepDetailBanner").classList.remove("visible");
@@ -3327,15 +3867,22 @@
             const rateBtn = document.getElementById("trkOpenRateBtn");
             const prompt = document.getElementById("trkActionPrompt");
             const timeline = document.getElementById("trkAuditTimeline");
+            const lifecycleDetails = document.getElementById("trkLifecycleDetails");
 
             topPill.classList.remove("status-pill-amber");
-            rateBtn.style.display = "inline-flex";
+            const canReviewEmployer = ["COMPLETED", "CANCELLED_AFTER_ARRIVAL"].includes(status);
+            rateBtn.style.display = canReviewEmployer && !appRecord.employeeReviewedAt ? "inline-flex" : "none";
             rateBtn.classList.remove("rated");
+            if (lifecycleDetails) lifecycleDetails.innerHTML = applicationLifecycleMarkup(appRecord);
 
-            if (status === "NOT_STARTED") {
+            if (["NOT_STARTED", "APPLIED", "PENDING", "ACCEPTED"].includes(status)) {
                 topPill.classList.add("status-pill-amber");
-                topLabel.textContent = "Scheduled • Not Started";
-                summary.textContent = "2 of 5 steps completed • Ready for shift start";
+                topLabel.textContent = ["APPLIED", "PENDING"].includes(status)
+                    ? "Application Pending"
+                    : status === "ACCEPTED" ? "Accepted • Awaiting Arrival" : "Scheduled • Not Started";
+                summary.textContent = status === "ACCEPTED"
+                    ? "Accepted • Waiting for arrival confirmation"
+                    : "Application received • Waiting for acceptance";
                 lineFill.style.width = "24%";
                 lineFill.style.background = "var(--green)";
 
@@ -3351,19 +3898,24 @@
                 document.getElementById("trkCircle3").innerHTML = DOT_SVG;
                 document.getElementById("trkCircle4").innerHTML = STAR_SVG;
 
-                document.getElementById("trkTime2").textContent = "Scheduled";
+                document.getElementById("trkTime0").textContent = formatLifecycleTime(appRecord.appliedAt) || "Submitted";
+                document.getElementById("trkTime1").textContent = formatLifecycleTime(appRecord.acceptedAt) || "Pending";
+                document.getElementById("trkTime2").textContent = "Awaiting arrival";
                 document.getElementById("trkTime3").textContent = "Pending";
                 document.getElementById("trkTime4").textContent = "Review & Rate";
 
-                prompt.innerHTML = `Your slot with <strong>${escapeHtml(job.providerPerson)}</strong> is confirmed under FCFS #1 (${escapeHtml(job.startSchedule)}).`;
-                rateBtn.style.display = "none";
+                prompt.textContent = status === "ACCEPTED"
+                    ? `Your application was accepted. Arrival confirmation will be recorded by ${job.providerPerson}.`
+                    : "Your application is in the employer's FCFS queue.";
 
-                document.getElementById("trkRecordBadge").textContent = "Slot Confirmed • FCFS #1";
-                document.getElementById("trkRecordTime").textContent = "11/17/2026 14:15";
+                document.getElementById("trkRecordBadge").textContent = status === "ACCEPTED"
+                    ? `Accepted • FCFS #${appRecord.queuePosition || "—"}`
+                    : `Application pending • FCFS #${appRecord.queuePosition || "—"}`;
+                document.getElementById("trkRecordTime").textContent = formatLifecycleTime(appRecord.acceptedAt) || "Awaiting acceptance";
 
                 timeline.innerHTML = `
-                    <div class="audit-row"><span class="audit-event">Approved by provider</span><span class="audit-time">11/17/2026 14:15</span></div>
-                    <div class="audit-row"><span class="audit-event">Application submitted</span><span class="audit-time">11/17/2026 12:36</span></div>
+                    <div class="audit-row"><span class="audit-event">${status === "ACCEPTED" ? "Accepted by employer" : "Application status"}</span><span class="audit-time">${escapeHtml(formatLifecycleTime(appRecord.acceptedAt) || status)}</span></div>
+                    <div class="audit-row"><span class="audit-event">Application submitted</span><span class="audit-time">${escapeHtml(formatLifecycleTime(appRecord.appliedAt) || "Recorded")}</span></div>
                 `;
             } else if (status === "IN_PROGRESS") {
                 topLabel.textContent = "Shift In Progress";
@@ -3383,7 +3935,9 @@
                 document.getElementById("trkCircle3").innerHTML = DOT_SVG;
                 document.getElementById("trkCircle4").innerHTML = STAR_SVG;
 
-                document.getElementById("trkTime2").textContent = "11/18/2026 08:00";
+                document.getElementById("trkTime0").textContent = formatLifecycleTime(appRecord.appliedAt) || "Submitted";
+                document.getElementById("trkTime1").textContent = formatLifecycleTime(appRecord.acceptedAt) || "Accepted";
+                document.getElementById("trkTime2").textContent = formatLifecycleTime(appRecord.arrivedAt) || "Arrival confirmed";
                 document.getElementById("trkTime3").textContent = "Awaiting sign-off";
                 document.getElementById("trkTime4").textContent = "Review & Rate";
 
@@ -3391,48 +3945,69 @@
                 rateBtn.style.display = "none";
 
                 document.getElementById("trkRecordBadge").textContent = "Work Started & Active";
-                document.getElementById("trkRecordTime").textContent = "11/18/2026 08:00";
+                document.getElementById("trkRecordTime").textContent = formatLifecycleTime(appRecord.arrivedAt) || "Arrival confirmed";
 
                 timeline.innerHTML = `
-                    <div class="audit-row"><span class="audit-event">Start of work confirmed</span><span class="audit-time">11/18/2026 08:00</span></div>
-                    <div class="audit-row"><span class="audit-event">Approved by provider</span><span class="audit-time">11/17/2026 14:15</span></div>
+                    <div class="audit-row"><span class="audit-event">Arrival confirmed</span><span class="audit-time">${escapeHtml(formatLifecycleTime(appRecord.arrivedAt))}</span></div>
+                    <div class="audit-row"><span class="audit-event">Accepted by employer</span><span class="audit-time">${escapeHtml(formatLifecycleTime(appRecord.acceptedAt))}</span></div>
                 `;
             } else {
-                topLabel.textContent = "Work Completed";
+                const isNoShow = status === "NO_SHOW";
+                const isCancelledAfterArrival = status === "CANCELLED_AFTER_ARRIVAL";
+                topLabel.textContent = isNoShow
+                    ? "No-show Recorded"
+                    : isCancelledAfterArrival ? "Cancelled After Arrival" : "Work Completed";
                 nodes[0].className = "step-item done";
                 nodes[1].className = "step-item done";
-                nodes[2].className = "step-item done";
-                nodes[3].className = "step-item done";
+                nodes[2].className = appRecord.arrivedAt ? "step-item done" : "step-item pending";
+                nodes[3].className = status === "COMPLETED" ? "step-item done" : "step-item pending";
 
                 document.getElementById("trkCircle0").innerHTML = CHECK_SVG;
                 document.getElementById("trkCircle1").innerHTML = CHECK_SVG;
-                document.getElementById("trkCircle2").innerHTML = CHECK_SVG;
-                document.getElementById("trkCircle3").innerHTML = CHECK_SVG;
+                document.getElementById("trkCircle2").innerHTML = appRecord.arrivedAt ? CHECK_SVG : DOT_SVG;
+                document.getElementById("trkCircle3").innerHTML = status === "COMPLETED" ? CHECK_SVG : DOT_SVG;
 
-                document.getElementById("trkTime2").textContent = "11/18/2026 08:00";
-                document.getElementById("trkTime3").textContent = "11/21/2026 17:30";
+                document.getElementById("trkTime0").textContent = formatLifecycleTime(appRecord.appliedAt) || "Submitted";
+                document.getElementById("trkTime1").textContent = formatLifecycleTime(appRecord.acceptedAt) || "Accepted";
+                document.getElementById("trkTime2").textContent = formatLifecycleTime(appRecord.arrivedAt) || "Not recorded";
+                document.getElementById("trkTime3").textContent = isNoShow
+                    ? formatLifecycleTime(appRecord.noShowAt) || "No-show recorded"
+                    : isCancelledAfterArrival
+                        ? formatLifecycleTime(appRecord.cancelledAfterArrivalAt) || "Cancelled"
+                        : status === "COMPLETED"
+                            ? formatLifecycleTime(appRecord.completedAt) || "Completion recorded"
+                            : status;
 
-                document.getElementById("trkRecordBadge").textContent = "Work Completed & Confirmed";
-                document.getElementById("trkRecordTime").textContent = "11/21/2026 17:30";
+                document.getElementById("trkRecordBadge").textContent = isNoShow
+                    ? "No-show recorded"
+                    : isCancelledAfterArrival ? "Cancelled after arrival" : "Work Completed & Confirmed";
+                document.getElementById("trkRecordTime").textContent = formatLifecycleTime(
+                    isNoShow ? appRecord.noShowAt
+                        : isCancelledAfterArrival ? appRecord.cancelledAfterArrivalAt : appRecord.completedAt
+                ) || (status === "COMPLETED" ? "Completion recorded" : "Status recorded");
 
-                if (appRecord.rated) {
+                if (appRecord.employeeReviewedAt) {
                     nodes[4].className = "step-item done";
                     document.getElementById("trkCircle4").innerHTML = CHECK_SVG;
-                    document.getElementById("trkTime4").textContent = `Rated ${appRecord.ratingStars}★`;
+                    document.getElementById("trkTime4").textContent = `Rated ${appRecord.employeeReviewRating}★`;
                     lineFill.style.width = "80%";
                     lineFill.style.background = "var(--green)";
-                    summary.textContent = "5 of 5 steps completed • Transaction finalized";
-                    prompt.innerHTML = `You rated <strong>${escapeHtml(job.providerPerson)}</strong> (${appRecord.ratingStars}★). Your digital worker record is up to date.`;
+                    summary.textContent = "Review submitted • Application record updated";
+                    prompt.innerHTML = `You rated <strong>${escapeHtml(job.providerPerson)}</strong> (${appRecord.employeeReviewRating}★). Your review is saved.`;
                     rateBtn.classList.add("rated");
-                    rateBtn.textContent = `Rated ${appRecord.ratingStars}★ ✓`;
+                    rateBtn.textContent = `Rated ${appRecord.employeeReviewRating}★ ✓`;
                 } else {
-                    nodes[4].className = "step-item current";
-                    document.getElementById("trkCircle4").innerHTML = STAR_SVG;
+                    nodes[4].className = canReviewEmployer ? "step-item current" : "step-item pending";
+                    document.getElementById("trkCircle4").innerHTML = canReviewEmployer ? STAR_SVG : DOT_SVG;
                     document.getElementById("trkTime4").textContent = "Review & Rate";
                     lineFill.style.width = "80%";
                     lineFill.style.background = "linear-gradient(90deg, var(--green) 0%, var(--green) 76%, var(--brand-amber) 100%)";
-                    summary.textContent = "4 of 5 steps completed • Select a step for details";
-                    prompt.innerHTML = `Rate employer by <strong>12/21/2026</strong> to complete the transaction and update your worker record.`;
+                    summary.textContent = canReviewEmployer
+                        ? "Application finished • Submit a review for the employer"
+                        : `${isNoShow ? "No-show recorded" : "Cancellation after arrival recorded"} • Review unavailable for this outcome`;
+                    prompt.textContent = canReviewEmployer
+                        ? "Your application is complete. Submit an employer review to add it to your record."
+                        : "A review of the employer is not available for a no-show application.";
                     rateBtn.innerHTML = `
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                             <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
@@ -3442,9 +4017,9 @@
                 }
 
                 timeline.innerHTML = `
-                    <div class="audit-row"><span class="audit-event">End of work confirmed</span><span class="audit-time">11/21/2026 17:30</span></div>
-                    <div class="audit-row"><span class="audit-event">Start of work confirmed</span><span class="audit-time">11/18/2026 08:00</span></div>
-                    <div class="audit-row"><span class="audit-event">Approved by provider</span><span class="audit-time">11/17/2026 14:15</span></div>
+                    <div class="audit-row"><span class="audit-event">${isNoShow ? "No-show recorded" : isCancelledAfterArrival ? "Cancelled after arrival" : "Work completed"}</span><span class="audit-time">${escapeHtml(formatLifecycleTime(isNoShow ? appRecord.noShowAt : isCancelledAfterArrival ? appRecord.cancelledAfterArrivalAt : appRecord.completedAt) || (status === "COMPLETED" ? "Completion recorded" : "Recorded"))}</span></div>
+                    ${appRecord.arrivedAt ? `<div class="audit-row"><span class="audit-event">Arrival confirmed</span><span class="audit-time">${escapeHtml(formatLifecycleTime(appRecord.arrivedAt))}</span></div>` : ""}
+                    <div class="audit-row"><span class="audit-event">Accepted by employer</span><span class="audit-time">${escapeHtml(formatLifecycleTime(appRecord.acceptedAt) || "Recorded")}</span></div>
                 `;
             }
         }
@@ -3499,8 +4074,10 @@
         document.getElementById("trkOpenRateBtn").addEventListener("click", () => {
             const job = state.allCatalog.find(j => j.id === state.trackedJobId);
             if (!job) return;
-            const appRecord = state.applications.get(job.id) || { status: "COMPLETED", ratingStars: 5, ratingReview: "" };
-            let selectedStars = appRecord.ratingStars || 5;
+            const appRecord = state.applications.get(job.id);
+            if (!appRecord || !["COMPLETED", "CANCELLED_AFTER_ARRIVAL"].includes(appRecord.status)
+                || appRecord.employeeReviewedAt) return;
+            let selectedStars = 5;
 
             openTrkModal(`
                 <div class="modal-top">
@@ -3515,9 +4092,9 @@
                         <button type="button" class="star-pick-btn ${n <= selectedStars ? "active" : ""}" data-val="${n}">★</button>
                     `).join("")}
                 </div>
-                <textarea class="modal-textarea" id="trkReviewInput" placeholder="Share feedback on punctuality, clear instructions, and fair payment...">${escapeHtml(appRecord.ratingReview || "")}</textarea>
+                <textarea class="modal-textarea" id="trkReviewInput" maxlength="2000" placeholder="Share feedback on punctuality, clear instructions, and fair payment..."></textarea>
                 <button type="button" class="btn-rate-primary" id="trkSubmitRatingBtn" style="width:100%;justify-content:center;">
-                    Submit Rating &amp; Complete Record
+                    Submit Rating &amp; Review
                 </button>
             `);
 
@@ -3532,16 +4109,41 @@
                 });
             });
 
-            document.getElementById("trkSubmitRatingBtn").addEventListener("click", () => {
-                appRecord.rated = true;
-                appRecord.ratingStars = selectedStars;
-                appRecord.ratingReview = document.getElementById("trkReviewInput").value.trim();
-                state.applications.set(job.id, appRecord);
-
-                renderTracker(job);
-                renderJobs();
-                closeTrkModal();
-                showToast("Employer rating submitted and worker record updated!");
+            document.getElementById("trkSubmitRatingBtn").addEventListener("click", async (event) => {
+                const submitButton = event.currentTarget;
+                submitButton.disabled = true;
+                try {
+                    const reviewResponse = await EquiWorkApi.requestEmployee(
+                        `/applications/${encodeURIComponent(appRecord.id)}/review`,
+                        {
+                            method: "POST",
+                            body: JSON.stringify({
+                                rating: selectedStars,
+                                comment: document.getElementById("trkReviewInput").value.trim()
+                            })
+                        }
+                    );
+                    state.applications.set(job.id, {
+                        ...appRecord,
+                        ...applicationFromDto(reviewResponse)
+                    });
+                    state.records = state.records.map(record => String(record.id) === String(appRecord.id)
+                        ? {
+                            ...record,
+                            employeeReviewRating: reviewResponse.employeeReviewRating,
+                            employeeReviewComment: reviewResponse.employeeReviewComment,
+                            employeeReviewedAt: reviewResponse.employeeReviewedAt
+                        }
+                        : record);
+                    renderTracker(job);
+                    renderJobs();
+                    renderDigitalRecords();
+                    closeTrkModal();
+                    showToast("Employer rating and review submitted.");
+                } catch (error) {
+                    showToast(error instanceof Error ? error.message : "The review could not be submitted.");
+                    submitButton.disabled = false;
+                }
             });
         });
 
@@ -3580,7 +4182,9 @@
                 <p style="font-size:12.5px;line-height:1.6;color:var(--ink-soft);margin-bottom:12px;">${escapeHtml(job.description)}</p>
                 <div class="receipt-row"><span>Location</span><strong>${escapeHtml(job.location)}</strong></div>
                 <div class="receipt-row"><span>Schedule</span><strong>${escapeHtml(job.startSchedule)}</strong></div>
-                <div class="receipt-row"><span>Compensation</span><strong style="color:var(--green-dark);">${escapeHtml(job.payDisplay)} (Validated Fair Wage)</strong></div>
+                <div class="receipt-row"><span>Compensation</span><strong style="color:var(--green-dark);">${escapeHtml(job.payDisplay)} · ${escapeHtml(job.guidelineStatusLabel)}</strong></div>
+                <div class="receipt-row"><span>Reference</span><strong>${escapeHtml(job.sourceLabel || "No guideline source recorded")}</strong></div>
+                <p style="font-size:11px;line-height:1.5;color:var(--ink-soft);">${escapeHtml(job.guidelineDisclaimer)}</p>
             `);
             document.getElementById("trkModalCloseBtn").addEventListener("click", closeTrkModal);
         });
@@ -3756,6 +4360,7 @@
         function updateNavBadges() {
             document.getElementById("savedBadge").textContent = state.savedIds.size;
             document.getElementById("appliedBadge").textContent = state.applications.size;
+            document.getElementById("recordsBadge").textContent = state.records.length;
         }
 
         function renderJobs() {
@@ -3774,8 +4379,8 @@
             if (list.length === 0) {
                 jobsGrid.innerHTML = `
                     <div style="grid-column: 1 / -1; background: var(--white); border: 1px dashed var(--brand); padding: 44px; border-radius: 18px; text-align: center;">
-                        <h3 style="color: var(--ink); margin-bottom: 8px;">No odd jobs found</h3>
-                        <p style="color: var(--muted); font-size: 13.5px;">Try switching tabs or resetting your search filters.</p>
+                        <h3 style="color: var(--ink); margin-bottom: 8px;">${state.activeTab === "applied" ? "No applications on available postings" : "No odd jobs found"}</h3>
+                        <p style="color: var(--muted); font-size: 13.5px;">${state.activeTab === "applied" ? "Applications for deleted postings and completed work histories are preserved in Digital Records." : "Try switching tabs or resetting your search filters."}</p>
                     </div>
                 `;
                 return;
@@ -3785,9 +4390,13 @@
                 const isSaved = state.savedIds.has(job.id);
                 const appRecord = state.applications.get(job.id);
                 const status = appRecord?.status || null;
+                const isPendingApplication = status === "APPLIED" || status === "PENDING";
+                const isAcceptedApplication = status === "ACCEPTED";
                 const isNotStarted = status === "NOT_STARTED";
                 const isInProgress = status === "IN_PROGRESS";
                 const isCompleted = status === "COMPLETED";
+                const isNoShow = status === "NO_SHOW";
+                const isCancelledAfterArrival = status === "CANCELLED_AFTER_ARRIVAL";
 
                 let actionButtonHtml = `
                     <button type="button" class="card-mini-btn primary" data-quick-apply-id="${job.id}">
@@ -3795,28 +4404,51 @@
                     </button>
                 `;
 
-                if (isNotStarted || isInProgress) {
+                if (isPendingApplication || isAcceptedApplication) {
+                    actionButtonHtml = `
+                        <button type="button" class="card-mini-btn applied" data-open-id="${job.id}">
+                            View Application →
+                        </button>
+                    `;
+                } else if (isNotStarted || isInProgress) {
                     actionButtonHtml = `
                         <button type="button" class="card-mini-btn applied" data-track-id="${job.id}">
                             Track Job →
                         </button>
                     `;
                 } else if (isCompleted) {
-                    const rateLabel = appRecord?.rated ? `Rated ${appRecord.ratingStars}★` : "Rate / Track →";
+                    const rateLabel = appRecord?.employeeReviewedAt
+                        ? `Rated ${appRecord.employeeReviewRating}★`
+                        : "Rate / Track →";
                     actionButtonHtml = `
                         <button type="button" class="card-mini-btn track-gold" data-track-id="${job.id}">
                             ${rateLabel}
                         </button>
                     `;
+                } else if (isNoShow || isCancelledAfterArrival) {
+                    actionButtonHtml = `
+                        <button type="button" class="card-mini-btn applied" data-track-id="${job.id}">
+                            View Application Record →
+                        </button>
+                    `;
                 }
 
-                const statusBadgeHtml = isNotStarted
-                    ? `<span class="status-chip status-not-started">Not Started</span>`
-                    : isInProgress
-                        ? `<span class="status-chip status-in-progress">In Progress</span>`
-                        : isCompleted
-                            ? `<span class="status-chip status-completed">Completed</span>`
-                            : "";
+                let statusBadgeHtml = "";
+                if (isPendingApplication) {
+                    statusBadgeHtml = `<span class="status-chip status-not-started">Pending • FCFS #${appRecord.queuePosition || "—"}</span>`;
+                } else if (isAcceptedApplication) {
+                    statusBadgeHtml = `<span class="status-chip status-in-progress">Accepted • FCFS #${appRecord.queuePosition || "—"}</span>`;
+                } else if (isNotStarted) {
+                    statusBadgeHtml = `<span class="status-chip status-not-started">Not Started</span>`;
+                } else if (isInProgress) {
+                    statusBadgeHtml = `<span class="status-chip status-in-progress">In Progress</span>`;
+                } else if (isCompleted) {
+                    statusBadgeHtml = `<span class="status-chip status-completed">Completed</span>`;
+                } else if (isNoShow) {
+                    statusBadgeHtml = `<span class="status-chip status-not-started">No-show</span>`;
+                } else if (isCancelledAfterArrival) {
+                    statusBadgeHtml = `<span class="status-chip status-not-started">Cancelled after arrival</span>`;
+                }
 
                 return `
                     <article class="job-card ${job.featured ? "featured" : ""}" data-job-id="${job.id}" style="animation-delay: ${idx * 30}ms;">
@@ -3849,6 +4481,8 @@
                                 </span>
                                 <span class="job-meta-item peso-rate">${escapeHtml(job.payDisplay)}</span>
                             </div>
+                            ${guidelineReferenceMarkup(job)}
+                            ${applicationLifecycleMarkup(appRecord, true)}
 
                             <div class="card-actions-row">
                                 <button type="button" class="bookmark-btn ${isSaved ? "saved" : ""}" data-save-id="${job.id}" title="Save job">
@@ -3870,9 +4504,23 @@
             const isSaved = state.savedIds.has(job.id);
             const appRecord = state.applications.get(job.id);
             const status = appRecord?.status || null;
+            const isPendingApplication = status === "APPLIED" || status === "PENDING";
+            const isAcceptedApplication = status === "ACCEPTED";
             const isNotStarted = status === "NOT_STARTED";
             const isInProgress = status === "IN_PROGRESS";
             const isCompleted = status === "COMPLETED";
+            const isNoShow = status === "NO_SHOW";
+            const isCancelledAfterArrival = status === "CANCELLED_AFTER_ARRIVAL";
+            const applicationStatusLabel = isPendingApplication
+                ? `Pending • FCFS queue position ${appRecord.queuePosition || "unavailable"}`
+                : isAcceptedApplication
+                    ? `Accepted • FCFS queue position ${appRecord.queuePosition || "unavailable"}`
+                    : isNotStarted ? "Scheduled (Not Started)"
+                        : isInProgress ? "In Progress (Shift active)"
+                            : isCompleted ? "Work Completed"
+                                : isNoShow ? "No-show recorded"
+                                    : isCancelledAfterArrival ? "Cancelled after arrival"
+                                : `Open (${job.applicantsCount} applicants)`;
 
             let primaryFooterBtnHtml = `
                 <button type="button" class="drawer-pill-btn drawer-pill-primary" id="drawerApplyBtn">
@@ -3880,18 +4528,26 @@
                 </button>
             `;
 
-            if (isNotStarted || isInProgress || isCompleted) {
+            if (isPendingApplication || isAcceptedApplication) {
+                primaryFooterBtnHtml = `
+                    <button type="button" class="drawer-pill-btn drawer-pill-primary applied" disabled>
+                        ${isPendingApplication
+                            ? `Pending • FCFS #${appRecord.queuePosition || "—"}`
+                            : `Accepted • FCFS #${appRecord.queuePosition || "—"}`}
+                    </button>
+                `;
+            } else if (isNotStarted || isInProgress || isCompleted || isNoShow || isCancelledAfterArrival) {
                 primaryFooterBtnHtml = `
                     <button type="button" class="drawer-pill-btn drawer-pill-primary applied" id="drawerOpenTrackerBtn">
-                        Track Full Progress →
+                        ${isNoShow || isCancelledAfterArrival ? "View Application Record →" : "Track Full Progress →"}
                     </button>
                 `;
             }
 
-            const cancelButtonInlineHtml = isNotStarted ? `
+            const cancelButtonInlineHtml = isPendingApplication || isNotStarted ? `
                 <div style="margin-top: 10px;">
                     <button type="button" class="drawer-pill-btn drawer-pill-danger" id="drawerOpenCancelBtn" style="width:100%;height:38px;font-size:12.5px;">
-                        Cancel Unstarted Job
+                        ${isPendingApplication ? "Withdraw Application" : "Cancel Unstarted Job"}
                     </button>
                 </div>
             ` : "";
@@ -3929,16 +4585,20 @@
                         <div class="kv-label">Pay rate</div>
                         <div class="kv-value" style="color: #AD7600;">${escapeHtml(job.payDisplay)}</div>
 
+                        <div class="kv-label">Compensation reference</div>
+                        <div class="kv-value">${escapeHtml(job.guidelineStatusLabel)}</div>
+
+                        <div class="kv-label">Guideline minimum</div>
+                        <div class="kv-value">${escapeHtml(job.guidelineMinimumDisplay || "Not recorded")}</div>
+
                         <div class="kv-label">Status</div>
-                        <div class="kv-value">
-                            ${isNotStarted ? "Scheduled (Not Started)" :
-                    isInProgress ? "In Progress (Shift active)" :
-                        isCompleted ? "Work Completed" :
-                            `Open (${job.applicantsCount} applicants)`}
-                        </div>
+                        <div class="kv-value">${applicationStatusLabel}</div>
                     </div>
 
+                    ${applicationLifecycleMarkup(appRecord)}
+
                     <div class="drawer-glass-box">
+                        ${guidelineReferenceMarkup(job)}
                         <p class="drawer-description">${escapeHtml(job.description)}</p>
                         <div class="drawer-highlights-title">Job Details & Perks</div>
                         <ul class="drawer-highlights">
@@ -3960,10 +4620,12 @@
 
                     <div class="inline-composer danger-box" id="cancelComposer">
                         <div style="font-size: 13px; font-weight: 600; color: var(--danger);">
-                            Cancel Job Before Start Time
+                            ${isPendingApplication ? "Withdraw Pending Application" : "Cancel Job Before Start Time"}
                         </div>
                         <p style="font-size: 12px; color: #7f1d1d; margin: 4px 0 10px;">
-                            Since this job hasn't started yet, you can withdraw without penalty.
+                            ${isPendingApplication
+                                ? "Withdraw this application while it is still pending."
+                                : "Since this job hasn't started yet, you can withdraw without penalty."}
                         </p>
                         <button type="button" class="drawer-pill-btn drawer-pill-danger" style="width: 100%; height: 38px; background: var(--danger); color: #fff; border: none;" id="confirmCancelBtn">
                             Confirm Job Cancellation
@@ -4012,20 +4674,20 @@
             if (confirmBtn) {
                 confirmBtn.addEventListener("click", async () => {
                     try {
-                        await EquiWorkApi.requestEmployee(`/applications/${job.id}`, {
+                        const application = await EquiWorkApi.requestEmployee(`/applications/${job.id}`, {
                             method: "POST",
                             body: JSON.stringify({
                                 coverNote: document.getElementById("coverNoteInput").value.trim()
                             })
                         });
-                        state.applications.set(job.id, {
-                            status: "NOT_STARTED",
-                            rated: false,
-                            ratingStars: 5,
-                            ratingReview: ""
-                        });
+                        state.applications.set(job.id, applicationFromDto(application));
+                        state.records = [
+                            application,
+                            ...state.records.filter(record => Number(record.id) !== Number(application.id))
+                        ];
                         updateNavBadges();
                         renderJobs();
+                        renderDigitalRecords();
                         closeJobDrawer();
                         showToast(`Application sent for "${job.title}"!`);
                     } catch (error) {
@@ -4039,8 +4701,7 @@
                 confirmCancelBtn.addEventListener("click", async () => {
                     try {
                         await EquiWorkApi.requestEmployee(`/applications/${job.id}`, { method: "DELETE" });
-                        state.applications.delete(job.id);
-                        updateNavBadges();
+                        await refreshApplicationRecords();
                         renderJobs();
                         closeJobDrawer();
                         showToast(`Cancelled "${job.title}".`);
@@ -4107,20 +4768,8 @@
                 EquiWorkApi.requestEmployee("/applications")
             ]);
             state.savedIds = new Set(savedJobs.map(job => job.id));
-            state.applications = new Map(
-                applications
-                    .filter(application => application.status !== "CANCELLED")
-                    .map(application => [
-                        application.jobId,
-                        {
-                            status: application.status === "APPLIED" ? "NOT_STARTED" : application.status,
-                            rated: false,
-                            ratingStars: 5,
-                            ratingReview: ""
-                        }
-                    ])
-            );
-            updateNavBadges();
+            setApplicationRecords(applications);
+            renderDigitalRecords();
         }
 
         function debounce(fn, delay = 250) {
@@ -4238,8 +4887,7 @@
         }
 
         document.querySelector(".icon-link.danger")?.addEventListener("click", () => {
-            localStorage.removeItem("equiwork_jwt");
-            localStorage.removeItem("equiwork_user");
+            EquiWorkAuth.clearSession("EMPLOYEE");
         });
 
         loadEmployeeWorkspace()

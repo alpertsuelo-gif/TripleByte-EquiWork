@@ -77,15 +77,21 @@ Matches or recommends available opportunities based on registered worker skills 
 
 ### 4.5 Compensation Validation System
 
-Checks proposed job compensation against predefined system guidelines before a job posting is published. These guidelines serve as system references and are not official wage determinations.
+The employer dashboard checks proposed pay before publication. Pay below a configured minimum, or a request with no matching guideline, is rejected with HTTP 422. Successful checks and job/application responses expose the matched minimum, guideline version, and source label; postings retain the reference that was used when they were published. The employer and worker views identify a posting as meeting a sample guideline only when that validation metadata is present.
+
+Guidelines are seeded EquiWork demonstration references, not official wage determinations. The current seed covers the listed classifications, hourly/daily/per-job periods, and PHP. Matching uses classification, pay period, and currency. The submitted location is retained for the job and shown as context, but does not currently select a location-specific guideline. Postings created through older/non-dashboard job creation flows, or saved before validation metadata was added, are marked as not checked rather than represented as validated.
 
 ### 4.6 First-Come, First-Served (FCFS) Application Allocation
 
-Prioritizes qualified applicants according to their application submission timestamps, providing a consistent and transparent allocation process.
+Employers review submitted applicants in ascending `appliedAt` order; application ID breaks timestamp ties deterministically. Only the earliest non-cancelled pending applicant can be accepted, and the employee and employer views show the applicant's queue position and status.
+
+Applications are submitted manually. The `autoQueueMatches` setting is currently saved as a preference but does not automatically match or apply to jobs. Job postings also do not define a slot/capacity limit, so FCFS currently controls acceptance order rather than the number of workers accepted.
 
 ### 4.7 Digital Record System
 
-Maintains records of job postings, applications, applicant statuses, and agreed compensation so users can retrieve relevant information beyond individual sessions.
+Maintains retrievable job-posting and application records for employees and employers. Employees can search and filter **Digital Records** in the job workspace; employers can search and filter application outcomes in the dashboard's **Digital Records** view and review archived postings in **Job History**. Records include posting details and status, application status and timestamps, agreed compensation, arrival/no-show/cancellation/completion outcomes, recorded cancellation compensation, and both review directions.
+
+The employee record endpoint is `GET /api/employee/applications`; employer records are available through `GET /api/employer/jobs` and `GET /api/employer/applicants`. Records remain available across account sessions while the backend is running. The current `jdbc:h2:mem:equiworkdb` configuration is in-memory, so records do not survive a backend process restart.
 
 ## 5. Technologies Used
 
@@ -121,20 +127,27 @@ The employee jobs, settings, and profile backend uses these concepts where they 
 
 ## 8. Instructions for Running the Program
 
-From the repository root, start the backend with `cd backend` followed by `.\mvnw.cmd spring-boot:run` on Windows (or `./mvnw spring-boot:run` on macOS/Linux). The API listens on `http://localhost:8080`.
+From the repository root, start the backend with `cd backend` followed by `.\mvnw.cmd spring-boot:run` on Windows (or `sh ./mvnw spring-boot:run` on macOS/Linux). The API listens on `http://localhost:8080`.
 
-Sign in through `Frontend/signIn.html` to receive a JWT. The employee pages send that token as a Bearer token to these endpoints:
+Sign in through `Frontend/signIn.html` to receive a JWT. Employee and employer pages send that token as a Bearer token to these endpoints:
 
 | Page / feature | API |
 |---|---|
 | Employee profile | `GET` and `PUT /api/employee/profile` |
 | Employee settings | `GET` and `PUT /api/employee/settings` |
 | Browse and filter jobs | `GET /api/jobs` (optional `keyword`, `location`, `category`, `employmentType`, and `minPay` query parameters) |
-| Create a job posting (employers) | `POST /api/jobs` |
+| Employer job listings and publishing | `GET` and `POST /api/employer/jobs` |
+| Employer wage validation | `POST /api/employer/wage-check` |
+| Employer profile and settings | `GET` and `PUT /api/employer/profile` |
+| Employer applicants | `GET /api/employer/applicants`; `GET /api/employer/jobs/{jobId}/applicants`; `PATCH /api/employer/jobs/{jobId}/applicants/{applicationId}` |
+| Employer posting status | `PATCH /api/employer/jobs/{jobId}`; archived posting deletion uses `DELETE /api/employer/jobs/{jobId}` |
 | Saved jobs | `GET /api/employee/saved-jobs`; `POST` or `DELETE /api/employee/saved-jobs/{jobId}` |
-| Job applications | `GET /api/employee/applications`; `POST` or `DELETE /api/employee/applications/{jobId}` |
+| Employee applications | `GET /api/employee/applications`; `POST` or `DELETE /api/employee/applications/{jobId}`; apply to employer postings with `POST /api/jobs/{jobId}/applications` |
 
-The current backend uses an in-memory H2 database, so data is cleared when the backend process stops. On a new empty catalog, four sample job listings are inserted to populate the existing employee job browser.
+Employer routes require an employer JWT; submitting an application to an employer posting requires an employee JWT.
+Employer postings and employee job browsing/applications now use the same job and application records. Employee registration, login, and profile responses include the account's first name, last name, and display name.
+
+The current backend uses an in-memory H2 database, so data is cleared when the backend process stops. Employee job listings remain empty until employers publish postings.
 
 ## 9. Sample Screenshots
 
@@ -146,10 +159,11 @@ The following are potential limitations and constraints of the system:
 
 1. **Predefined Compensation Guidelines:** The compensation validation system relies on predefined guidelines and does not constitute an official wage determination.
 2. **Skill-Based Matching Constraints:** Matching accuracy depends on the accuracy and completeness of user-provided skills and job requirements.
-3. **FCFS Allocation:** The system prioritizes qualified applicants based on submission timestamps, which may not always identify the most experienced or suitable candidate.
-4. **User-Provided Information:** The reliability of job listings and worker profiles depends on the accuracy of submitted information.
-5. **Internet Dependency:** Access to the deployed web-based platform requires an internet connection.
-6. **Scope of Employment:** The system focuses on informal and short-term job opportunities rather than comprehensive professional recruitment.
+3. **FCFS Allocation:** The system prioritizes submitted applicants based on timestamps; it does not evaluate applicant suitability as part of the queue.
+4. **Automatic Matching and Capacity:** Skill-based automatic applications and job slot limits are not implemented; workers apply manually, and employers accept in FCFS order.
+5. **User-Provided Information:** The reliability of job listings and worker profiles depends on the accuracy of submitted information.
+6. **Internet Dependency:** Access to the deployed web-based platform requires an internet connection.
+7. **Scope of Employment:** The system focuses on informal and short-term job opportunities rather than comprehensive professional recruitment.
 
 ## 11. Future Improvements
 

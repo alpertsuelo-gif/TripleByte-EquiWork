@@ -538,6 +538,7 @@ body {
 
 </div>
 
+<script src="auth.js?v=role-scoped-auth-data"></script>
 <script>
 const API_CONFIG = {
     BASE_URL: window.EQUIWORK_API_BASE || "http://localhost:8080/api/auth",
@@ -673,7 +674,7 @@ form.addEventListener("submit", async function(e) {
         "Content-Type": "application/json",
         "Accept": "application/json"
     };
-    const token = onboardingState.token || localStorage.getItem("equiwork_jwt");
+    const token = onboardingState.token || EquiWorkAuth.getToken("EMPLOYER");
     if (token) {
         headers["Authorization"] = `Bearer ${token}`;
     }
@@ -704,11 +705,7 @@ form.addEventListener("submit", async function(e) {
             return;
         }
 
-        if (data.token) {
-            localStorage.setItem("equiwork_jwt", data.token);
-        }
-
-        localStorage.setItem("equiwork_user", JSON.stringify({
+        EquiWorkAuth.writeSession("EMPLOYER", data.token || token, {
             userId: data.userId ?? onboardingState.userId ?? null,
             email: passedEmail,
             role: "EMPLOYER",
@@ -716,7 +713,7 @@ form.addEventListener("submit", async function(e) {
             companyName,
             firstName,
             lastName
-        }));
+        });
 
         sessionStorage.removeItem(ONBOARDING_STORAGE_KEY);
         window.location.href = "employerLandingPage/employer.html";
