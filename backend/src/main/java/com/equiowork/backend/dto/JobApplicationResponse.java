@@ -12,14 +12,16 @@ public class JobApplicationResponse {
     private final String status;
     private final String coverNote;
     private final Instant appliedAt;
+    private final int queuePosition;
 
-    public JobApplicationResponse(JobApplication application) {
+    public JobApplicationResponse(JobApplication application, int queuePosition) {
         this.id = application.getId();
         this.jobId = application.getJob().getId();
         this.jobTitle = application.getJob().getTitle();
         this.status = application.getStatus().name();
         this.coverNote = application.getCoverNote();
         this.appliedAt = application.getAppliedAt();
+        this.queuePosition = queuePosition;
     }
 
     public Long getId() { return id; }
@@ -28,4 +30,5 @@ public class JobApplicationResponse {
     public String getStatus() { return status; }
     public String getCoverNote() { return coverNote; }
     public Instant getAppliedAt() { return appliedAt; }
+    public int getQueuePosition() { return queuePosition; }
 }

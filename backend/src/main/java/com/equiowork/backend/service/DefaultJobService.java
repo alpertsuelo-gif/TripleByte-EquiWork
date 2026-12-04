@@ -1,7 +1,11 @@
 package com.equiowork.backend.service;
 
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -119,8 +123,27 @@ public class DefaultJobService implements JobService {
     @Override
     @Transactional(readOnly = true)
     public List<JobApplicationResponse> getApplications(String email) {
-        return applicationRepository.findByEmployeeOrderByAppliedAtDesc(findEmployee(email)).stream()
-            .map(JobApplicationResponse::new)
+        List<JobApplication> applications =
+            applicationRepository.findByEmployeeOrderByAppliedAtAscIdAsc(findEmployee(email));
+        Map<Long, Integer> queuePositions = new HashMap<>();
+        Set<Long> processedJobs = new HashSet<>();
+        for (JobApplication application : applications) {
+            Long jobId = application.getJob().getId();
+            if (processedJobs.add(jobId)) {
+                List<JobApplication> queue = applicationRepository.findByJob_IdOrderByAppliedAtAscIdAsc(jobId);
+                int position = 0;
+                for (JobApplication queued : queue) {
+                    if (queued.getStatus() != JobApplication.Status.CANCELLED) {
+                        position++;
+                        queuePositions.put(queued.getId(), position);
+                    }
+                }
+            }
+        }
+        return applications.stream()
+            .map(application -> new JobApplicationResponse(
+                application, queuePositions.getOrDefault(application.getId(), 0)
+            ))
             .toList();
     }
 
@@ -136,7 +159,12 @@ public class DefaultJobService implements JobService {
         application.setEmployee(employee);
         application.setJob(job);
         application.setCoverNote(request.getCoverNote() == null ? null : request.getCoverNote().trim());
-        return new JobApplicationResponse(applicationRepository.save(application));
+        JobApplication saved = applicationRepository.save(application);
+        List<JobApplication> queue = applicationRepository.findByJob_IdOrderByAppliedAtAscIdAsc(jobId).stream()
+            .filter(item -> item.getStatus() != JobApplication.Status.CANCELLED)
+            .toList();
+        int queuePosition = queue.indexOf(saved) + 1;
+        return new JobApplicationResponse(saved, queuePosition);
     }
 
     @Override

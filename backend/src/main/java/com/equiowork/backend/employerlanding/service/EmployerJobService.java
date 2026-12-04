@@ -237,7 +237,7 @@ public class EmployerJobService {
             job.getStatus(),
             job.getPostedAt(),
             job.getArchivedAt(),
-            applicationRepository.countByJob_Id(job.getId()),
+            applicationRepository.countByJob_IdAndStatusNot(job.getId(), JobApplication.Status.CANCELLED),
             job.getWageGuidelineVersion()
         );
     }

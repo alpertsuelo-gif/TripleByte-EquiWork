@@ -103,6 +103,21 @@ class UnifiedJobWorkflowIntegrationTest {
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.status").value("APPLIED"));
 
+        Employee secondEmployee = new Employee();
+        secondEmployee.setEmail("unified-second-" + UUID.randomUUID() + "@equiwork.test");
+        secondEmployee.setPasswordHash("test-hash");
+        secondEmployee = accountRepository.save(secondEmployee);
+        String secondEmployeeToken = JwtUtil.generateToken(
+            secondEmployee.getId(), secondEmployee.getEmail(), secondEmployee.getRoleName()
+        );
+        mockMvc.perform(post("/api/jobs/{jobId}/applications", jobId)
+                .header("Authorization", "Bearer " + secondEmployeeToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"experience\":\"Two years\",\"note\":\"Ready to work\"}"))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.status").value("PENDING"))
+            .andExpect(jsonPath("$.queuePosition").value(2));
+
         mockMvc.perform(get("/api/employer/applicants")
                 .header("Authorization", "Bearer " + employerToken))
             .andExpect(status().isOk())

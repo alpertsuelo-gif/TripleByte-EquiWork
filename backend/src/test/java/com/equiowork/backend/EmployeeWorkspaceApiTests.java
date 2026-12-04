@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.Instant;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -18,8 +19,10 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.equiowork.backend.model.Employee;
+import com.equiowork.backend.model.JobApplication;
 import com.equiowork.backend.model.JobPosting;
 import com.equiowork.backend.repository.AccountRepository;
+import com.equiowork.backend.repository.JobApplicationRepository;
 import com.equiowork.backend.repository.JobPostingRepository;
 import com.equiowork.backend.security.JwtUtil;
 
@@ -35,6 +38,9 @@ class EmployeeWorkspaceApiTests {
 
     @Autowired
     private JobPostingRepository jobPostingRepository;
+
+    @Autowired
+    private JobApplicationRepository jobApplicationRepository;
 
     private Employee employee;
     private String employeeToken;
@@ -168,6 +174,73 @@ class EmployeeWorkspaceApiTests {
                 .header("Authorization", "Bearer " + employeeToken))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$[0].status").value("CANCELLED"));
+    }
+
+    @Test
+    void employeeApplicationResponseIncludesItsFcfsQueuePosition() throws Exception {
+        Employee earlierApplicant = new Employee();
+        earlierApplicant.setEmail("earlier-" + UUID.randomUUID() + "@equiwork.test");
+        earlierApplicant.setPasswordHash("test-hash");
+        earlierApplicant = accountRepository.save(earlierApplicant);
+
+        Employee cancelledApplicant = new Employee();
+        cancelledApplicant.setEmail("cancelled-" + UUID.randomUUID() + "@equiwork.test");
+        cancelledApplicant.setPasswordHash("test-hash");
+        cancelledApplicant = accountRepository.save(cancelledApplicant);
+
+        JobApplication cancelledApplication = new JobApplication();
+        cancelledApplication.setEmployee(cancelledApplicant);
+        cancelledApplication.setJob(job);
+        cancelledApplication.setStatus(JobApplication.Status.CANCELLED);
+        cancelledApplication.setAppliedAt(Instant.now().minusSeconds(120));
+        jobApplicationRepository.save(cancelledApplication);
+
+        JobApplication earlierApplication = new JobApplication();
+        earlierApplication.setEmployee(earlierApplicant);
+        earlierApplication.setJob(job);
+        earlierApplication.setStatus(JobApplication.Status.PENDING);
+        earlierApplication.setAppliedAt(Instant.now().minusSeconds(60));
+        jobApplicationRepository.save(earlierApplication);
+
+        mockMvc.perform(post("/api/employee/applications/{jobId}", job.getId())
+                .header("Authorization", "Bearer " + employeeToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"coverNote\":\"Available this weekend\"}"))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.queuePosition").value(2))
+            .andExpect(jsonPath("$.appliedAt").isNotEmpty());
+
+        mockMvc.perform(get("/api/employee/applications")
+                .header("Authorization", "Bearer " + employeeToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].queuePosition").value(2));
+    }
+
+    @Test
+    void employeeApplicationHistoryIsReturnedEarliestFirst() throws Exception {
+        JobPosting earlierJob = new JobPosting();
+        earlierJob.setTitle("Earlier job");
+        earlierJob.setDescription("Earlier application timestamp");
+        earlierJob = jobPostingRepository.save(earlierJob);
+
+        Instant laterTime = Instant.now();
+        JobApplication laterApplication = new JobApplication();
+        laterApplication.setEmployee(employee);
+        laterApplication.setJob(job);
+        laterApplication.setAppliedAt(laterTime);
+        jobApplicationRepository.save(laterApplication);
+
+        JobApplication earlierApplication = new JobApplication();
+        earlierApplication.setEmployee(employee);
+        earlierApplication.setJob(earlierJob);
+        earlierApplication.setAppliedAt(laterTime.minusSeconds(30));
+        jobApplicationRepository.save(earlierApplication);
+
+        mockMvc.perform(get("/api/employee/applications")
+                .header("Authorization", "Bearer " + employeeToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].jobId").value(earlierJob.getId()))
+            .andExpect(jsonPath("$[1].jobId").value(job.getId()));
     }
 
     @Test

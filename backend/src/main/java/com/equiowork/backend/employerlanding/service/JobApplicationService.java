@@ -66,7 +66,10 @@ public class JobApplicationService {
         application.setStatus(JobApplication.Status.PENDING);
         application.setAppliedAt(Instant.now());
         JobApplication saved = applicationRepository.save(application);
-        int queuePosition = (int) applicationRepository.countByJob_Id(jobId);
+        List<JobApplication> queue = applicationRepository.findByJob_IdOrderByAppliedAtAscIdAsc(jobId).stream()
+            .filter(item -> item.getStatus() != JobApplication.Status.CANCELLED)
+            .toList();
+        int queuePosition = queue.indexOf(saved) + 1;
         return employerJobService.toApplicantResponse(saved, queuePosition);
     }
 
@@ -86,7 +89,9 @@ public class JobApplicationService {
         JobApplication application = applicationRepository.findByIdAndJob_Id(applicationId, jobId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Applicant not found."));
         if (application.getStatus() == JobApplication.Status.ACCEPTED) {
-            List<JobApplication> current = applicationRepository.findByJob_IdOrderByAppliedAtAscIdAsc(jobId);
+            List<JobApplication> current = applicationRepository.findByJob_IdOrderByAppliedAtAscIdAsc(jobId).stream()
+                .filter(item -> item.getStatus() != JobApplication.Status.CANCELLED)
+                .toList();
             int position = current.indexOf(application) + 1;
             return employerJobService.toApplicantResponse(application, position);
         }

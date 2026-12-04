@@ -280,7 +280,7 @@
 
   function renderApplicantCard(applicant, jobId) {
     const queueLabel = applicant.status === 'accepted'
-      ? `Accepted${applicant.agreedPay ? ` · Agreed pay: ${escapeHTML(applicant.agreedPay)}` : ''}`
+      ? `Accepted · FCFS #${applicant.queuePosition || '—'}${applicant.agreedPay ? ` · Agreed pay: ${escapeHTML(applicant.agreedPay)}` : ''}`
       : `Queue #${applicant.queuePosition || '—'}${applicant.canAccept ? ' · Next to review' : ' · Waiting for earlier applicants'}`;
     return `
       <article class="applicant-item">
@@ -290,7 +290,7 @@
             <span>📍 ${escapeHTML(applicant.location)} · ${escapeHTML(applicant.experience)} · Applied ${escapeHTML(applicant.applied)}</span>
           </div>
           ${applicant.status === 'accepted'
-            ? '<span class="status-accepted">✓ Accepted</span>'
+            ? `<span class="status-accepted">✓ ${escapeHTML(queueLabel)}</span>`
             : `<span class="applicant-queue">${escapeHTML(queueLabel)}</span>`}
         </div>
         <p class="applicant-note">${escapeHTML(applicant.note)}</p>

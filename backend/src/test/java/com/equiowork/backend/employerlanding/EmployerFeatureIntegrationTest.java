@@ -21,11 +21,12 @@ import jakarta.persistence.PersistenceContext;
 import com.equiowork.backend.employerlanding.model.ApplicationStatus;
 import com.equiowork.backend.employerlanding.model.JobStatus;
 import com.equiowork.backend.employerlanding.model.PayPeriod;
-import com.equiowork.backend.employerlanding.service.JobApplicationService;
-import com.equiowork.backend.employerlanding.service.EmployerProfileService;
-import com.equiowork.backend.employerlanding.service.WageGuidelineService;
 import com.equiowork.backend.employerlanding.dto.ApplicantStatusRequest;
 import com.equiowork.backend.employerlanding.dto.EmployerProfileRequest;
+import com.equiowork.backend.employerlanding.service.EmployerJobService;
+import com.equiowork.backend.employerlanding.service.EmployerProfileService;
+import com.equiowork.backend.employerlanding.service.JobApplicationService;
+import com.equiowork.backend.employerlanding.service.WageGuidelineService;
 import com.equiowork.backend.model.Company;
 import com.equiowork.backend.model.Employee;
 import com.equiowork.backend.model.Employer;
@@ -45,6 +46,9 @@ class EmployerFeatureIntegrationTest {
 
     @Autowired
     private JobApplicationService jobApplicationService;
+
+    @Autowired
+    private EmployerJobService employerJobService;
 
     @Autowired
     private EmployerProfileService employerProfileService;
@@ -106,6 +110,27 @@ class EmployerFeatureIntegrationTest {
 
         assertEquals(ApplicationStatus.ACCEPTED, accepted.status());
         assertEquals(new BigDecimal("560.00"), accepted.agreedPayAmount());
+    }
+
+    @Test
+    void employerQueueUsesApplicationTimeBeforeInsertionOrderAndExcludesCancelledApplicants() {
+        Fixture fixture = createFixture("fcfs-order");
+        Employee cancelledEmployee = employee("fcfs-order-cancelled@example.test");
+        JobApplication cancelledApplication = application(
+            fixture.job(), cancelledEmployee, Instant.now().minusSeconds(300)
+        );
+        cancelledApplication.setStatus(JobApplication.Status.CANCELLED);
+        applicationRepository.save(cancelledApplication);
+
+        var applicants = employerJobService.listApplicants(
+            fixture.employer().getId(), fixture.job().getId()
+        ).applicants();
+
+        assertEquals(2, applicants.size());
+        assertEquals(fixture.firstApplication().getId(), applicants.get(0).id());
+        assertEquals(1, applicants.get(0).queuePosition());
+        assertEquals(fixture.secondApplication().getId(), applicants.get(1).id());
+        assertEquals(2, applicants.get(1).queuePosition());
     }
 
     @Test
@@ -198,8 +223,8 @@ class EmployerFeatureIntegrationTest {
         Employee second = employee(prefix + "-second@example.test");
         JobApplication firstApplication = application(savedJob, first, Instant.now().minusSeconds(120));
         JobApplication secondApplication = application(savedJob, second, Instant.now().minusSeconds(60));
-        JobApplication savedFirstApplication = applicationRepository.save(firstApplication);
         JobApplication savedSecondApplication = applicationRepository.save(secondApplication);
+        JobApplication savedFirstApplication = applicationRepository.save(firstApplication);
         return new Fixture(savedEmployer, savedJob, savedFirstApplication, savedSecondApplication);
     }
 

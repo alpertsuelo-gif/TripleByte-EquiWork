@@ -81,7 +81,9 @@ Checks proposed job compensation against predefined system guidelines before a j
 
 ### 4.6 First-Come, First-Served (FCFS) Application Allocation
 
-Prioritizes qualified applicants according to their application submission timestamps, providing a consistent and transparent allocation process.
+Employers review submitted applicants in ascending `appliedAt` order; application ID breaks timestamp ties deterministically. Only the earliest non-cancelled pending applicant can be accepted, and the employee and employer views show the applicant's queue position and status.
+
+Applications are submitted manually. The `autoQueueMatches` setting is currently saved as a preference but does not automatically match or apply to jobs. Job postings also do not define a slot/capacity limit, so FCFS currently controls acceptance order rather than the number of workers accepted.
 
 ### 4.7 Digital Record System
 
@@ -153,10 +155,11 @@ The following are potential limitations and constraints of the system:
 
 1. **Predefined Compensation Guidelines:** The compensation validation system relies on predefined guidelines and does not constitute an official wage determination.
 2. **Skill-Based Matching Constraints:** Matching accuracy depends on the accuracy and completeness of user-provided skills and job requirements.
-3. **FCFS Allocation:** The system prioritizes qualified applicants based on submission timestamps, which may not always identify the most experienced or suitable candidate.
-4. **User-Provided Information:** The reliability of job listings and worker profiles depends on the accuracy of submitted information.
-5. **Internet Dependency:** Access to the deployed web-based platform requires an internet connection.
-6. **Scope of Employment:** The system focuses on informal and short-term job opportunities rather than comprehensive professional recruitment.
+3. **FCFS Allocation:** The system prioritizes submitted applicants based on timestamps; it does not evaluate applicant suitability as part of the queue.
+4. **Automatic Matching and Capacity:** Skill-based automatic applications and job slot limits are not implemented; workers apply manually, and employers accept in FCFS order.
+5. **User-Provided Information:** The reliability of job listings and worker profiles depends on the accuracy of submitted information.
+6. **Internet Dependency:** Access to the deployed web-based platform requires an internet connection.
+7. **Scope of Employment:** The system focuses on informal and short-term job opportunities rather than comprehensive professional recruitment.
 
 ## 11. Future Improvements
 
