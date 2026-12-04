@@ -22,20 +22,12 @@
   }
 
   function getSavedUser() {
-    try {
-      const saved = JSON.parse(localStorage.getItem('equiwork_user') || 'null');
-      return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : null;
-    } catch {
-      return null;
-    }
+    return EquiWorkAuth.getUser('EMPLOYER');
   }
 
-  const token = localStorage.getItem('equiwork_jwt');
+  const token = EquiWorkAuth.getToken('EMPLOYER');
   const user = getSavedUser();
-  if (!token || typeof user?.email !== 'string' || !user.email.trim()
-    || String(user.role || '').toUpperCase() !== 'EMPLOYER') {
-    localStorage.removeItem('equiwork_jwt');
-    localStorage.removeItem('equiwork_user');
+  if (!token || !token.trim()) {
     window.location.replace('../signIn.html?reason=session');
     return;
   }
@@ -46,38 +38,43 @@
   const sidebarProfileEmail = document.getElementById('sidebarProfileEmail');
   const sidebarProfileAvatar = document.getElementById('sidebarProfileAvatar');
   function renderAccountProfile(profile) {
+    const email = typeof profile?.email === 'string' ? profile.email.trim() : '';
     const savedName = typeof profile.name === 'string' ? profile.name.trim() : '';
     const fullName = savedName || [profile.firstName, profile.lastName]
       .filter(part => typeof part === 'string' && part.trim())
       .join(' ');
     const companyName = typeof profile.companyName === 'string' ? profile.companyName.trim() : '';
-    if (accountName) accountName.textContent = fullName || companyName || profile.email;
-    if (accountEmail) accountEmail.textContent = profile.email;
-    if (sidebarProfileName) sidebarProfileName.textContent = fullName || profile.email;
-    if (sidebarProfileEmail) sidebarProfileEmail.textContent = profile.email;
+    if (accountName) accountName.textContent = fullName || companyName || email || 'Employer';
+    if (accountEmail) accountEmail.textContent = email || 'Email unavailable';
+    if (sidebarProfileName) sidebarProfileName.textContent = fullName || email || 'Employer';
+    if (sidebarProfileEmail) sidebarProfileEmail.textContent = email || 'Email unavailable';
     if (sidebarProfileAvatar) {
       const initials = fullName
         ? fullName.split(/\s+/).slice(0, 2).map(part => part.charAt(0)).join('')
-        : profile.email.slice(0, 2);
+        : email.slice(0, 2) || 'EW';
       sidebarProfileAvatar.textContent = initials.toUpperCase();
     }
   }
-  renderAccountProfile(user);
+  renderAccountProfile(user || {});
   window.addEventListener('pageshow', () => {
     const latestUser = getSavedUser();
-    if (typeof latestUser?.email === 'string' && latestUser.email.trim()
-      && String(latestUser.role || '').toUpperCase() === 'EMPLOYER') {
-      renderAccountProfile(latestUser);
-    }
+    renderAccountProfile(latestUser || {});
   });
 
   document.getElementById('signOutLink')?.addEventListener('click', () => {
-    localStorage.removeItem('equiwork_jwt');
-    localStorage.removeItem('equiwork_user');
+    EquiWorkAuth.clearSession('EMPLOYER');
   });
 
   async function apiRequest(path, options = {}) {
-    const headers = { Authorization: `Bearer ${token}` };
+    const currentToken = EquiWorkAuth.getToken('EMPLOYER');
+    if (!currentToken || !currentToken.trim()) {
+      const error = new Error('Your session has ended. Please sign in again.');
+      error.status = 401;
+      error.authRole = 'EMPLOYER';
+      error.authToken = null;
+      throw error;
+    }
+    const headers = { Authorization: `Bearer ${currentToken}` };
     if (options.body !== undefined) headers['Content-Type'] = 'application/json';
     let response;
     try {
@@ -111,6 +108,8 @@
         : payload?.message || payload?.detail || details || 'The request could not be completed.';
       const error = new Error(`${detailsMessage} (HTTP ${response.status})`);
       error.status = response.status;
+      error.authRole = 'EMPLOYER';
+      error.authToken = currentToken;
       throw error;
     }
     return payload;
@@ -118,19 +117,29 @@
 
   function reportApiError(error) {
     if (error?.status === 401) {
-      localStorage.removeItem('equiwork_jwt');
-      localStorage.removeItem('equiwork_user');
-      window.location.replace('../signIn.html?reason=expired');
+      const currentToken = EquiWorkAuth.getToken('EMPLOYER');
+      if (error.authToken && currentToken === error.authToken
+        && EquiWorkAuth.clearSession('EMPLOYER', error.authToken)) {
+        window.location.replace('../signIn.html?reason=expired');
+        return;
+      }
+      if (!error.authToken && !currentToken
+        && EquiWorkAuth.clearSession('EMPLOYER', null)) {
+        window.location.replace('../signIn.html?reason=session');
+        return;
+      }
+      showDashboardMessage('An earlier employer request was unauthorized, but the current session has changed. Please retry.');
       return;
     }
     showDashboardMessage(error instanceof Error ? error.message : 'The request could not be completed.');
   }
 
   function normalizeApplicant(applicant) {
+    const status = String(applicant.status || '').toUpperCase();
     return {
       ...applicant,
       id: String(applicant.id),
-      status: applicant.status === 'ACCEPTED' ? 'accepted' : 'pending',
+      status,
       location: applicant.location || 'Location not provided',
       experience: applicant.experience || 'Experience not provided',
       note: applicant.note || 'No note provided.',
@@ -138,17 +147,38 @@
       queuePosition: Number(applicant.queuePosition) || 0,
       agreedPay: applicant.agreedPayAmount == null
         ? ''
-        : `${Number(applicant.agreedPayAmount).toLocaleString()} PHP`
+        : formatPeso(applicant.agreedPayAmount),
+      cancellationCompensationDisplay: applicant.cancellationCompensationAmount == null
+        ? ''
+        : formatPeso(applicant.cancellationCompensationAmount),
+      arrivedDisplay: formatTimestamp(applicant.arrivedAt),
+      noShowDisplay: formatTimestamp(applicant.noShowAt),
+      cancelledDisplay: formatTimestamp(applicant.cancelledAfterArrivalAt),
+      employeeReviewedDisplay: formatTimestamp(applicant.employeeReviewedAt),
+      employerReviewedDisplay: formatTimestamp(applicant.employerReviewedAt)
     };
   }
 
   function normalizeApplicants(applicants) {
     const normalized = Array.isArray(applicants) ? applicants.map(normalizeApplicant) : [];
-    const firstPending = normalized.find(applicant => applicant.status === 'pending');
+    const firstPending = normalized.find(applicant => ['PENDING', 'APPLIED'].includes(applicant.status));
     return normalized.map(applicant => ({
       ...applicant,
-      canAccept: applicant.status === 'pending' && applicant.id === firstPending?.id
+      canAccept: ['PENDING', 'APPLIED'].includes(applicant.status) && applicant.id === firstPending?.id
     }));
+  }
+
+  function formatPeso(value) {
+    return `₱${Number(value).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  }
+
+  function cancellationCompensationFor(agreedPayAmount) {
+    const agreedPayCents = Math.round(Number(agreedPayAmount) * 100);
+    return Math.floor((agreedPayCents * 30 + 50) / 100) / 100;
+  }
+
+  function formatTimestamp(value) {
+    return value ? new Date(value).toLocaleString() : '';
   }
 
   function normalizeJob(job) {
@@ -163,6 +193,45 @@
       }`,
       applicants: []
     };
+  }
+
+  function guidelineReferenceHtml(job) {
+    const hasReference = job.validationStatus === 'MEETS_GUIDELINE'
+      && job.guidelineMinimum != null
+      && job.sourceLabel
+      && Number(job.wageGuidelineVersion) > 0;
+    const reference = hasReference
+      ? `${job.sourceLabel} · Reference minimum ${Number(job.guidelineMinimum).toLocaleString()} ${job.currency} / ${
+          { HOURLY: 'hour', DAILY: 'day', PER_JOB: 'job' }[job.payPeriod] || job.payPeriod
+        } · Version ${job.wageGuidelineVersion}`
+      : job.validationStatus === 'BELOW_GUIDELINE'
+        ? 'Pay is below the configured sample guideline minimum.'
+        : job.validationStatus === 'NO_GUIDELINE'
+          ? 'No matching guideline is configured for this posting.'
+          : 'No guideline validation is recorded for this posting.';
+    const statusLabel = hasReference
+      ? 'Meets sample guideline'
+      : job.validationStatus === 'BELOW_GUIDELINE'
+        ? 'Below sample guideline'
+        : job.validationStatus === 'NO_GUIDELINE'
+          ? 'No matching guideline configured'
+          : 'No guideline check recorded';
+    return `
+      <div class="wage-reference" style="margin:12px 0;color:var(--ink-soft);font-size:0.82rem;line-height:1.55;">
+        <strong>${escapeHTML(statusLabel)}</strong>
+        <div>${escapeHTML(reference)}</div>
+        <small>${escapeHTML(job.guidelineDisclaimer || 'Sample system references only; not official wage determinations.')}</small>
+      </div>
+    `;
+  }
+
+  function formatWageCheckResult(wageCheck) {
+    const hasReference = wageCheck.minimumAmount != null && wageCheck.sourceLabel;
+    const period = { HOURLY: 'hour', DAILY: 'day', PER_JOB: 'job' }[wageCheck.payPeriod] || wageCheck.payPeriod;
+    const reference = hasReference
+      ? `Reference: ${wageCheck.sourceLabel}; minimum ${Number(wageCheck.minimumAmount).toLocaleString()} ${wageCheck.currency} per ${period}; version ${wageCheck.guidelineVersion}.`
+      : 'No matching guideline reference is configured for this classification and pay period.';
+    return `${wageCheck.message} ${reference} ${wageCheck.disclaimer}`;
   }
 
   // DOM Elements
@@ -279,9 +348,74 @@
   }
 
   function renderApplicantCard(applicant, jobId) {
-    const queueLabel = applicant.status === 'accepted'
-      ? `Accepted · FCFS #${applicant.queuePosition || '—'}${applicant.agreedPay ? ` · Agreed pay: ${escapeHTML(applicant.agreedPay)}` : ''}`
-      : `Queue #${applicant.queuePosition || '—'}${applicant.canAccept ? ' · Next to review' : ' · Waiting for earlier applicants'}`;
+    const statusLabels = {
+      PENDING: 'Pending',
+      APPLIED: 'Pending',
+      ACCEPTED: 'Accepted',
+      IN_PROGRESS: 'In progress',
+      COMPLETED: 'Completed',
+      NO_SHOW: 'No-show',
+      CANCELLED: 'Cancelled',
+      CANCELLED_AFTER_ARRIVAL: 'Cancelled after arrival'
+    };
+    const statusLabel = statusLabels[applicant.status] || applicant.status || 'Unknown';
+    const queueLabel = ['PENDING', 'APPLIED'].includes(applicant.status)
+      ? `${statusLabel} · FCFS #${applicant.queuePosition || '—'}${applicant.canAccept ? ' · Next to review' : ' · Waiting for earlier applicants'}`
+      : `${statusLabel} · FCFS #${applicant.queuePosition || '—'}${applicant.agreedPay ? ` · Agreed pay: ${escapeHTML(applicant.agreedPay)}` : ''}`;
+    const compensationAmount = applicant.cancellationCompensationAmount == null
+      ? applicant.agreedPayAmount == null
+        ? ''
+        : formatPeso(cancellationCompensationFor(applicant.agreedPayAmount))
+      : applicant.cancellationCompensationDisplay;
+    const lifecycleDetails = [
+      applicant.arrivedDisplay ? `<div><strong>Arrival confirmed:</strong> ${escapeHTML(applicant.arrivedDisplay)}</div>` : '',
+      applicant.noShowDisplay ? `<div><strong>No-show recorded:</strong> ${escapeHTML(applicant.noShowDisplay)}</div>` : '',
+      applicant.cancelledDisplay ? `<div><strong>Cancelled after arrival:</strong> ${escapeHTML(applicant.cancelledDisplay)}</div>` : '',
+      applicant.cancellationCompensationDisplay
+        ? `<div><strong>30% compensation recorded:</strong> ${escapeHTML(applicant.cancellationCompensationDisplay)}</div>`
+        : '',
+      applicant.employeeReviewRating != null
+        ? `<div><strong>Employee review:</strong> ${escapeHTML(`${applicant.employeeReviewRating}★`)}${applicant.employeeReviewComment ? ` · ${escapeHTML(applicant.employeeReviewComment)}` : ''}${applicant.employeeReviewedDisplay ? ` · ${escapeHTML(applicant.employeeReviewedDisplay)}` : ''}</div>`
+        : '',
+      applicant.employerReviewRating != null
+        ? `<div><strong>Your employee review:</strong> ${escapeHTML(`${applicant.employerReviewRating}★`)}${applicant.employerReviewComment ? ` · ${escapeHTML(applicant.employerReviewComment)}` : ''}${applicant.employerReviewedDisplay ? ` · ${escapeHTML(applicant.employerReviewedDisplay)}` : ''}</div>`
+        : ''
+    ].filter(Boolean).join('');
+    const actionButtons = [];
+    if (applicant.status === 'ACCEPTED') {
+      actionButtons.push(`<button type="button" class="btn-apply btn-sm lifecycle-action-btn"
+        data-action="arrival" data-job-id="${escapeHTML(jobId)}" data-app-id="${escapeHTML(applicant.id)}">Confirm employee arrival</button>`);
+      actionButtons.push(`<button type="button" class="btn-apply btn-sm lifecycle-action-btn"
+        data-action="no-show" data-job-id="${escapeHTML(jobId)}" data-app-id="${escapeHTML(applicant.id)}">Mark employee as no-show</button>`);
+    } else if (applicant.status === 'IN_PROGRESS') {
+      actionButtons.push(`<button type="button" class="btn-apply btn-sm lifecycle-action-btn"
+        data-action="complete" data-job-id="${escapeHTML(jobId)}" data-app-id="${escapeHTML(applicant.id)}">Mark work completed</button>`);
+      actionButtons.push(`<button type="button" class="btn-apply btn-sm lifecycle-action-btn"
+        style="background:#fff1f2;color:#991b1b;border:1px solid #fecdd3;"
+        data-action="cancel-after-arrival" data-job-id="${escapeHTML(jobId)}" data-app-id="${escapeHTML(applicant.id)}">
+        Cancel after arrival · 30% compensation (${escapeHTML(compensationAmount)})
+      </button>`);
+    }
+    const canReviewEmployee = ['NO_SHOW', 'COMPLETED'].includes(applicant.status);
+    const reviewControls = canReviewEmployee
+      ? applicant.employerReviewedAt
+        ? ''
+        : `<form class="employee-review-form" data-job-id="${escapeHTML(jobId)}" data-app-id="${escapeHTML(applicant.id)}"
+              style="display:grid;gap:8px;margin-top:12px;padding:12px;border:1px solid #e8dfcc;border-radius:10px;">
+              <label style="font-size:.82rem;font-weight:600;">Rate employee
+                <select name="rating" required style="display:block;width:100%;margin-top:4px;padding:8px;border:1px solid #d6cebd;border-radius:7px;">
+                  <option value="">Choose a rating</option>
+                  <option value="5">5 stars</option><option value="4">4 stars</option>
+                  <option value="3">3 stars</option><option value="2">2 stars</option><option value="1">1 star</option>
+                </select>
+              </label>
+              <label style="font-size:.82rem;font-weight:600;">Review comment
+                <textarea name="comment" maxlength="2000" rows="2" placeholder="Share feedback about the employee"
+                  style="display:block;width:100%;margin-top:4px;padding:8px;border:1px solid #d6cebd;border-radius:7px;resize:vertical;"></textarea>
+              </label>
+              <button type="submit" class="btn-apply btn-sm">Submit employee review</button>
+            </form>`
+      : '';
     return `
       <article class="applicant-item">
         <div class="applicant-top">
@@ -289,12 +423,13 @@
             <strong>${escapeHTML(applicant.name)}</strong>
             <span>📍 ${escapeHTML(applicant.location)} · ${escapeHTML(applicant.experience)} · Applied ${escapeHTML(applicant.applied)}</span>
           </div>
-          ${applicant.status === 'accepted'
+          ${applicant.status === 'ACCEPTED' || applicant.status === 'IN_PROGRESS'
             ? `<span class="status-accepted">✓ ${escapeHTML(queueLabel)}</span>`
             : `<span class="applicant-queue">${escapeHTML(queueLabel)}</span>`}
         </div>
         <p class="applicant-note">${escapeHTML(applicant.note)}</p>
-        ${applicant.status === 'pending'
+        ${lifecycleDetails ? `<div class="applicant-lifecycle-details" style="display:grid;gap:4px;margin:10px 0;color:var(--ink-soft);font-size:.82rem;">${lifecycleDetails}</div>` : ''}
+        ${['PENDING', 'APPLIED'].includes(applicant.status)
           ? `<div class="applicant-actions">
               <button type="button" class="btn-apply btn-sm accept-app-btn"
                 data-job-id="${escapeHTML(jobId)}" data-app-id="${escapeHTML(applicant.id)}"
@@ -303,6 +438,8 @@
               </button>
             </div>`
           : ''}
+        ${actionButtons.length ? `<div class="applicant-actions" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">${actionButtons.join('')}</div>` : ''}
+        ${reviewControls}
       </article>
     `;
   }
@@ -333,6 +470,7 @@
           <h3>${escapeHTML(job.title)}</h3>
           <span>${applicants.length} ${applicants.length === 1 ? 'applicant' : 'applicants'} · ${escapeHTML(job.location)}</span>
         </header>
+        ${guidelineReferenceHtml(job)}
         <div class="applicant-list">
           ${applicants.map(applicant => renderApplicantCard(applicant, job.id)).join('')}
         </div>
@@ -424,6 +562,7 @@
           </div>
 
           <p class="card-bio">${escapeHTML(job.description)}</p>
+          ${guidelineReferenceHtml(job)}
 
           <div class="card-foot">
             <span>${currentView === 'history'
@@ -523,11 +662,11 @@
         }
       });
       if (!wageCheck.eligible) {
-        showJobFormFeedback(`${wageCheck.message} ${wageCheck.disclaimer}`);
+        showJobFormFeedback(formatWageCheckResult(wageCheck));
         return;
       }
 
-      showJobFormFeedback(`${wageCheck.message} ${wageCheck.disclaimer}`, 'success');
+      showJobFormFeedback(formatWageCheckResult(wageCheck), 'success');
       if (publishJobButton) publishJobButton.textContent = 'Publishing…';
       await apiRequest('/api/employer/jobs', { method: 'POST', body: request });
       closeModal();
@@ -557,6 +696,8 @@
     if (dJobTitle) dJobTitle.textContent = job.title;
     if (dJobMeta) dJobMeta.textContent = `${job.location} • ${job.type} • ${job.pay}`;
     if (dJobDesc) dJobDesc.textContent = job.description;
+    const dJobGuidelineReference = document.getElementById('dJobGuidelineReference');
+    if (dJobGuidelineReference) dJobGuidelineReference.innerHTML = guidelineReferenceHtml(job);
     if (dApplicantCount) dApplicantCount.textContent = '…';
     if (dApplicantList) dApplicantList.textContent = 'Loading applicants…';
     overlay.classList.add('is-open');
@@ -697,19 +838,107 @@
     renderJobs();
   });
 
-  dApplicantList?.addEventListener('click', (e) => {
-    const acceptBtn = e.target.closest('.accept-app-btn');
-    if (!acceptBtn) return;
+  async function refreshApplicants(jobId) {
+    await loadDashboard();
+    const refreshedJob = jobs.find(item => item.id === jobId);
+    if (refreshedJob && overlay?.classList.contains('is-open')) {
+      if (dApplicantCount) dApplicantCount.textContent = String(refreshedJob.applicants.length);
+      renderDrawerApplicants(refreshedJob);
+    }
+  }
 
-    acceptApplicant(acceptBtn.dataset.jobId, acceptBtn.dataset.appId);
-  });
+  async function runApplicantLifecycleAction(button) {
+    const { action, jobId, appId } = button.dataset;
+    const job = jobs.find(item => item.id === jobId);
+    const applicant = job?.applicants.find(item => item.id === appId);
+    if (!job || !applicant) return;
 
-  allApplicantsList?.addEventListener('click', (e) => {
-    const acceptBtn = e.target.closest('.accept-app-btn');
+    const actionPaths = {
+      arrival: 'arrival',
+      'cancel-after-arrival': 'cancel-after-arrival',
+      'no-show': 'no-show',
+      complete: 'complete'
+    };
+    const actionMessages = {
+      arrival: 'Employee arrival confirmed.',
+      'cancel-after-arrival': 'Application cancelled after arrival and compensation recorded.',
+      'no-show': 'Employee marked as a no-show.',
+      complete: 'Work marked as completed.'
+    };
+    if (!actionPaths[action]) return;
+
+    if (action === 'cancel-after-arrival') {
+      const amount = applicant.cancellationCompensationDisplay
+        || (applicant.agreedPayAmount == null ? 'the 30% of agreed pay' : formatPeso(cancellationCompensationFor(applicant.agreedPayAmount)));
+      if (!window.confirm(`Cancel ${applicant.name} after arrival? The 30% compensation amount is ${amount}.`)) return;
+    } else if (action === 'no-show'
+      && !window.confirm(`Mark ${applicant.name} as a no-show?`)) {
+      return;
+    }
+
+    button.disabled = true;
+    showDashboardMessage('Updating applicant status…', 'loading');
+    try {
+      await apiRequest(
+        `/api/employer/jobs/${encodeURIComponent(jobId)}/applicants/${encodeURIComponent(appId)}/${actionPaths[action]}`,
+        { method: 'POST' }
+      );
+      await refreshApplicants(jobId);
+      showDashboardMessage(actionMessages[action], 'success');
+    } catch (error) {
+      reportApiError(error);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function submitEmployeeReview(form) {
+    const { jobId, appId } = form.dataset;
+    const job = jobs.find(item => item.id === jobId);
+    const applicant = job?.applicants.find(item => item.id === appId);
+    const formData = new FormData(form);
+    const rating = Number(formData.get('rating'));
+    const comment = String(formData.get('comment') || '').trim();
+    if (!applicant || !Number.isInteger(rating) || rating < 1 || rating > 5) return;
+
+    const submitButton = form.querySelector('button[type="submit"]');
+    if (submitButton) submitButton.disabled = true;
+    showDashboardMessage('Submitting employee review…', 'loading');
+    try {
+      await apiRequest(`/api/employer/applications/${encodeURIComponent(appId)}/review`, {
+        method: 'POST',
+        body: { rating, comment }
+      });
+      await refreshApplicants(jobId);
+      showDashboardMessage('Employee rating and review submitted.', 'success');
+    } catch (error) {
+      reportApiError(error);
+    } finally {
+      if (submitButton) submitButton.disabled = false;
+    }
+  }
+
+  function handleApplicantAction(event) {
+    const acceptBtn = event.target.closest('.accept-app-btn');
     if (acceptBtn) {
       acceptApplicant(acceptBtn.dataset.jobId, acceptBtn.dataset.appId);
+      return;
     }
-  });
+    const lifecycleBtn = event.target.closest('.lifecycle-action-btn');
+    if (lifecycleBtn) runApplicantLifecycleAction(lifecycleBtn);
+  }
+
+  function handleApplicantReviewSubmit(event) {
+    const reviewForm = event.target.closest('.employee-review-form');
+    if (!reviewForm) return;
+    event.preventDefault();
+    submitEmployeeReview(reviewForm);
+  }
+
+  dApplicantList?.addEventListener('click', handleApplicantAction);
+  allApplicantsList?.addEventListener('click', handleApplicantAction);
+  dApplicantList?.addEventListener('submit', handleApplicantReviewSubmit);
+  allApplicantsList?.addEventListener('submit', handleApplicantReviewSubmit);
 
   function closeDrawer() {
     overlay?.classList.remove('is-open');

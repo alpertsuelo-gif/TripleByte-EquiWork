@@ -42,7 +42,8 @@ public class WageGuidelineService {
             return new WageCheckResponse(
                 false, amount, null, normalizedCurrency, payPeriod, normalizedClassification, null,
                 "No wage guideline is configured for this classification and pay period.",
-                DISCLAIMER
+                DISCLAIMER,
+                null
             );
         }
 
@@ -62,7 +63,8 @@ public class WageGuidelineService {
             normalizedClassification,
             rule.getVersion(),
             message,
-            DISCLAIMER
+            DISCLAIMER,
+            rule.getSourceLabel()
         );
     }
 }

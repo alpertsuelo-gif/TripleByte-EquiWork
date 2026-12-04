@@ -177,6 +177,25 @@
               </div>
             </div>
           </section>
+
+          <section class="glass-card" aria-labelledby="employerReviewsHeading">
+            <div class="card-head">
+              <h3 id="employerReviewsHeading">Reviews from Employees</h3>
+            </div>
+            <div class="stats-row review-summary-row">
+              <div class="stat-box">
+                <strong id="profileAverageRating">0.00★</strong>
+                <span>Average rating · <span id="profileAverageStars">☆☆☆☆☆</span></span>
+              </div>
+              <div class="stat-box">
+                <strong id="profileReviewCount">0</strong>
+                <span>Employee reviews</span>
+              </div>
+            </div>
+            <div class="review-list" id="profileReviewsList" aria-live="polite">
+              <p class="review-empty">No employee reviews yet.</p>
+            </div>
+          </section>
         </div>
 
         <!-- RIGHT COLUMN -->
@@ -324,6 +343,7 @@
   <!-- TOAST -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <script src="../auth.js?v=role-scoped-auth-data"></script>
   <script src="profile.js"></script>
 </body>
 

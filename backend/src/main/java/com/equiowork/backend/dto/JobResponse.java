@@ -1,5 +1,6 @@
 package com.equiowork.backend.dto;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
@@ -22,6 +23,12 @@ public class JobResponse {
     private final Instant createdAt;
     private final boolean startsTomorrow;
     private final long postedDaysAgo;
+    private final BigDecimal guidelineMinimum;
+    private final int guidelineVersion;
+    private final String sourceLabel;
+    private final String validationStatus;
+    private final String guidelineDisclaimer;
+    private final String currency;
 
     public JobResponse(JobPosting job) {
         this.id = job.getId();
@@ -31,6 +38,7 @@ public class JobResponse {
         this.category = job.getClassification() == null ? job.getCategory() : job.getClassification();
         this.location = job.getLocation();
         this.employmentType = job.getWorkType() == null ? job.getEmploymentType() : job.getWorkType();
+        this.currency = job.getCurrency();
         this.rateAmount = job.getPayAmount() == null ? job.getRateAmount() : job.getPayAmount().doubleValue();
         this.rateUnit = job.getPayPeriod() == null
             ? job.getRateUnit()
@@ -57,6 +65,12 @@ public class JobResponse {
         this.postedDaysAgo = job.getCreatedAt() == null
             ? 0
             : Math.max(0, ChronoUnit.DAYS.between(job.getCreatedAt(), Instant.now()));
+        this.guidelineMinimum = job.getGuidelineMinimum();
+        this.guidelineVersion = job.getWageGuidelineVersion();
+        this.sourceLabel = job.getSourceLabel();
+        this.validationStatus = job.getValidationStatus() == null ? "NOT_CHECKED" : job.getValidationStatus();
+        this.guidelineDisclaimer =
+            com.equiowork.backend.employerlanding.service.WageGuidelineService.DISCLAIMER;
     }
 
     private static String safe(String value) { return value == null ? "" : value; }
@@ -68,6 +82,7 @@ public class JobResponse {
     public String getCategory() { return category; }
     public String getLocation() { return location; }
     public String getEmploymentType() { return employmentType; }
+    public String getCurrency() { return currency; }
     public double getRateAmount() { return rateAmount; }
     public String getRateUnit() { return rateUnit; }
     public String getStartSchedule() { return startSchedule; }
@@ -76,4 +91,9 @@ public class JobResponse {
     public Instant getCreatedAt() { return createdAt; }
     public boolean isStartsTomorrow() { return startsTomorrow; }
     public long getPostedDaysAgo() { return postedDaysAgo; }
+    public BigDecimal getGuidelineMinimum() { return guidelineMinimum; }
+    public int getGuidelineVersion() { return guidelineVersion; }
+    public String getSourceLabel() { return sourceLabel; }
+    public String getValidationStatus() { return validationStatus; }
+    public String getGuidelineDisclaimer() { return guidelineDisclaimer; }
 }

@@ -90,7 +90,10 @@ public class EmployerJobService {
             request.payPeriod()
         ));
         if (!validation.eligible()) {
-            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, validation.message());
+            throw new ResponseStatusException(
+                HttpStatus.UNPROCESSABLE_ENTITY,
+                validation.message() + " " + validation.disclaimer()
+            );
         }
 
         Company company = companyRepository.findByOwner_Id(employerId)
@@ -120,6 +123,9 @@ public class EmployerJobService {
         job.setPostedAt(postedAt);
         job.setCreatedAt(postedAt);
         job.setWageGuidelineVersion(validation.guidelineVersion());
+        job.setGuidelineMinimum(validation.minimumAmount());
+        job.setSourceLabel(validation.sourceLabel());
+        job.setValidationStatus("MEETS_GUIDELINE");
         return toJobResponse(jobRepository.save(job));
     }
 
@@ -171,7 +177,12 @@ public class EmployerJobService {
                     job.getId(),
                     job.getTitle(),
                     job.getLocation(),
-                    toApplicantResponses(jobApplications)
+                    toApplicantResponses(jobApplications),
+                    job.getGuidelineMinimum(),
+                    job.getWageGuidelineVersion(),
+                    job.getSourceLabel(),
+                    validationStatus(job),
+                    WageGuidelineService.DISCLAIMER
                 ));
             }
         }
@@ -188,15 +199,23 @@ public class EmployerJobService {
             job.getId(),
             job.getTitle(),
             job.getLocation(),
-            toApplicantResponses(applications)
+            toApplicantResponses(applications),
+            job.getGuidelineMinimum(),
+            job.getWageGuidelineVersion(),
+            job.getSourceLabel(),
+            validationStatus(job),
+            WageGuidelineService.DISCLAIMER
         );
     }
 
     private List<ApplicantResponse> toApplicantResponses(List<JobApplication> applications) {
         List<ApplicantResponse> response = new ArrayList<>();
-        for (int index = 0; index < applications.size(); index++) {
-            JobApplication application = applications.get(index);
-            response.add(toApplicantResponse(application, index + 1));
+        int queuePosition = 0;
+        for (JobApplication application : applications) {
+            if (!isCancelled(application)) {
+                queuePosition++;
+            }
+            response.add(toApplicantResponse(application, isCancelled(application) ? 0 : queuePosition));
         }
         return response;
     }
@@ -213,13 +232,26 @@ public class EmployerJobService {
             employee.getProfileLocation(),
             application.getExperience(),
             application.getNote(),
-            application.getStatus() == JobApplication.Status.ACCEPTED
-                ? ApplicationStatus.ACCEPTED
-                : ApplicationStatus.PENDING,
+            toApplicationStatus(application.getStatus()),
             application.getAppliedAt(),
             application.getAcceptedAt(),
             queuePosition,
-            application.getAgreedPayAmount()
+            application.getAgreedPayAmount(),
+            application.getJob().getGuidelineMinimum(),
+            application.getJob().getWageGuidelineVersion(),
+            application.getJob().getSourceLabel(),
+            validationStatus(application.getJob()),
+            WageGuidelineService.DISCLAIMER,
+            application.getArrivedAt(),
+            application.getNoShowAt(),
+            application.getCancelledAfterArrivalAt(),
+            application.getCancellationCompensationAmount(),
+            application.getEmployeeReviewRating(),
+            application.getEmployeeReviewComment(),
+            application.getEmployeeReviewedAt(),
+            application.getEmployerReviewRating(),
+            application.getEmployerReviewComment(),
+            application.getEmployerReviewedAt()
         );
     }
 
@@ -237,9 +269,32 @@ public class EmployerJobService {
             job.getStatus(),
             job.getPostedAt(),
             job.getArchivedAt(),
-            applicationRepository.countByJob_IdAndStatusNot(job.getId(), JobApplication.Status.CANCELLED),
-            job.getWageGuidelineVersion()
+            applicationRepository.countByJob_IdAndStatusNotIn(
+                job.getId(),
+                List.of(JobApplication.Status.CANCELLED, JobApplication.Status.CANCELLED_AFTER_ARRIVAL)
+            ),
+            job.getWageGuidelineVersion(),
+            job.getGuidelineMinimum(),
+            job.getSourceLabel(),
+            validationStatus(job),
+            WageGuidelineService.DISCLAIMER
         );
+    }
+
+    private String validationStatus(JobPosting job) {
+        return job.getValidationStatus() == null ? "NOT_CHECKED" : job.getValidationStatus();
+    }
+
+    private ApplicationStatus toApplicationStatus(JobApplication.Status status) {
+        if (status == JobApplication.Status.APPLIED || status == JobApplication.Status.PENDING) {
+            return ApplicationStatus.PENDING;
+        }
+        return ApplicationStatus.valueOf(status.name());
+    }
+
+    private boolean isCancelled(JobApplication application) {
+        return application.getStatus() == JobApplication.Status.CANCELLED
+            || application.getStatus() == JobApplication.Status.CANCELLED_AFTER_ARRIVAL;
     }
 
     JobPosting getOwnedJob(Long employerId, Long jobId) {

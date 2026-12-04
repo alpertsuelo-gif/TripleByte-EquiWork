@@ -21,7 +21,7 @@ import jakarta.persistence.UniqueConstraint;
 public class JobApplication {
 
     public enum Status {
-        APPLIED, PENDING, ACCEPTED, IN_PROGRESS, COMPLETED, CANCELLED
+        APPLIED, PENDING, ACCEPTED, IN_PROGRESS, COMPLETED, NO_SHOW, CANCELLED, CANCELLED_AFTER_ARRIVAL
     }
 
     @Id
@@ -54,6 +54,26 @@ public class JobApplication {
     @Column(precision = 12, scale = 2)
     private BigDecimal agreedPayAmount;
 
+    private Instant arrivedAt;
+    private Instant noShowAt;
+    private Instant cancelledAfterArrivalAt;
+
+    @Column(precision = 12, scale = 2)
+    private BigDecimal cancellationCompensationAmount;
+
+    private Integer employeeReviewRating;
+
+    @Column(length = 2000)
+    private String employeeReviewComment;
+
+    private Instant employeeReviewedAt;
+    private Integer employerReviewRating;
+
+    @Column(length = 2000)
+    private String employerReviewComment;
+
+    private Instant employerReviewedAt;
+
     public Long getId() { return id; }
     public Employee getEmployee() { return employee; }
     public void setEmployee(Employee employee) { this.employee = employee; }
@@ -73,4 +93,36 @@ public class JobApplication {
     public void setAcceptedAt(Instant acceptedAt) { this.acceptedAt = acceptedAt; }
     public BigDecimal getAgreedPayAmount() { return agreedPayAmount; }
     public void setAgreedPayAmount(BigDecimal agreedPayAmount) { this.agreedPayAmount = agreedPayAmount; }
+    public Instant getArrivedAt() { return arrivedAt; }
+    public void setArrivedAt(Instant arrivedAt) { this.arrivedAt = arrivedAt; }
+    public Instant getNoShowAt() { return noShowAt; }
+    public void setNoShowAt(Instant noShowAt) { this.noShowAt = noShowAt; }
+    public Instant getCancelledAfterArrivalAt() { return cancelledAfterArrivalAt; }
+    public void setCancelledAfterArrivalAt(Instant cancelledAfterArrivalAt) {
+        this.cancelledAfterArrivalAt = cancelledAfterArrivalAt;
+    }
+    public BigDecimal getCancellationCompensationAmount() { return cancellationCompensationAmount; }
+    public void setCancellationCompensationAmount(BigDecimal cancellationCompensationAmount) {
+        this.cancellationCompensationAmount = cancellationCompensationAmount;
+    }
+    public Integer getEmployeeReviewRating() { return employeeReviewRating; }
+    public void setEmployeeReviewRating(Integer employeeReviewRating) {
+        this.employeeReviewRating = employeeReviewRating;
+    }
+    public String getEmployeeReviewComment() { return employeeReviewComment; }
+    public void setEmployeeReviewComment(String employeeReviewComment) {
+        this.employeeReviewComment = employeeReviewComment;
+    }
+    public Instant getEmployeeReviewedAt() { return employeeReviewedAt; }
+    public void setEmployeeReviewedAt(Instant employeeReviewedAt) { this.employeeReviewedAt = employeeReviewedAt; }
+    public Integer getEmployerReviewRating() { return employerReviewRating; }
+    public void setEmployerReviewRating(Integer employerReviewRating) {
+        this.employerReviewRating = employerReviewRating;
+    }
+    public String getEmployerReviewComment() { return employerReviewComment; }
+    public void setEmployerReviewComment(String employerReviewComment) {
+        this.employerReviewComment = employerReviewComment;
+    }
+    public Instant getEmployerReviewedAt() { return employerReviewedAt; }
+    public void setEmployerReviewedAt(Instant employerReviewedAt) { this.employerReviewedAt = employerReviewedAt; }
 }

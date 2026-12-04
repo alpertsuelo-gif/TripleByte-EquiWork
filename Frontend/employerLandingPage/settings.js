@@ -1,6 +1,6 @@
 document.addEventListener("DOMContentLoaded", () => {
   const API_BASE_URL = window.EQUIWORK_API_BASE_URL || "http://localhost:8080";
-  const STORAGE_KEY = "equiwork_settings";
+  const STORAGE_KEY = "settings";
 
   const DEFAULT_SETTINGS = {
     displayName: "",
@@ -52,17 +52,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let toastTimer = 0;
   let pendingModalAction = null;
-  let user = readSavedUser();
+  let user = EquiWorkAuth.getUser("EMPLOYER") || {};
   let currentProfile = null;
   let settingsLoaded = false;
   form.inert = true;
   form.setAttribute("aria-busy", "true");
 
-  const token = localStorage.getItem("equiwork_jwt");
-  if (!token || typeof user?.email !== "string" || !user.email.trim()
-    || String(user.role || "").toUpperCase() !== "EMPLOYER") {
-    localStorage.removeItem("equiwork_jwt");
-    localStorage.removeItem("equiwork_user");
+  const token = EquiWorkAuth.getToken("EMPLOYER");
+  if (!token || !token.trim()) {
     window.location.replace("../signIn.html?reason=session");
     return;
   }
@@ -92,21 +89,24 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function readSavedUser() {
-    try {
-      const saved = JSON.parse(localStorage.getItem("equiwork_user") || "null");
-      return saved && typeof saved === "object" && !Array.isArray(saved) ? saved : null;
-    } catch {
-      return null;
-    }
+    return EquiWorkAuth.getUser("EMPLOYER");
   }
 
   async function apiRequest(path, options = {}) {
+    const requestToken = EquiWorkAuth.getToken("EMPLOYER");
+    if (!requestToken) {
+      const error = new Error("Please sign in as an employer to continue.");
+      error.status = 401;
+      error.authRole = "EMPLOYER";
+      error.authToken = null;
+      throw error;
+    }
     let response;
     try {
       response = await fetch(`${API_BASE_URL}${path}`, {
         ...options,
         headers: {
-          Authorization: `Bearer ${localStorage.getItem("equiwork_jwt") || ""}`,
+          Authorization: `Bearer ${requestToken}`,
           Accept: "application/json",
           ...(options.body === undefined ? {} : { "Content-Type": "application/json" }),
           ...options.headers,
@@ -137,16 +137,30 @@ document.addEventListener("DOMContentLoaded", () => {
         : payload?.message || payload?.detail || details || "The request could not be completed.";
       const error = new Error(`${message} (HTTP ${response.status})`);
       error.status = response.status;
+      error.authRole = "EMPLOYER";
+      error.authToken = requestToken;
       throw error;
+    }
+    if (payload?.token && EquiWorkAuth.getToken("EMPLOYER") === requestToken) {
+      EquiWorkAuth.writeSession("EMPLOYER", payload.token, EquiWorkAuth.getUser("EMPLOYER"));
     }
     return payload;
   }
 
   function reportApiError(error) {
     if (error?.status === 401) {
-      localStorage.removeItem("equiwork_jwt");
-      localStorage.removeItem("equiwork_user");
-      window.location.replace("../signIn.html?reason=expired");
+      const currentToken = EquiWorkAuth.getToken("EMPLOYER");
+      if (error.authToken && currentToken === error.authToken
+        && EquiWorkAuth.clearSession("EMPLOYER", error.authToken)) {
+        window.location.replace("../signIn.html?reason=expired");
+        return;
+      }
+      if (!error.authToken && !currentToken
+        && EquiWorkAuth.clearSession("EMPLOYER", null)) {
+        window.location.replace("../signIn.html?reason=session");
+        return;
+      }
+      showSettingsMessage("An earlier employer request was unauthorized, but the current session has changed. Please retry.");
       return;
     }
     showSettingsMessage(error instanceof Error ? error.message : "The profile request could not be completed.");
@@ -188,14 +202,13 @@ document.addEventListener("DOMContentLoaded", () => {
       companyId: profile.companyId ?? user.companyId ?? null,
       companyName: profile.companyName || "",
     };
-    if (profile.token) localStorage.setItem("equiwork_jwt", profile.token);
-    localStorage.setItem("equiwork_user", JSON.stringify(user));
+    EquiWorkAuth.writeUser("EMPLOYER", user);
   }
 
   function persistSettings(data, profile) {
     try {
       syncSession(profile);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      EquiWorkAuth.setRoleData("EMPLOYER", STORAGE_KEY, JSON.stringify(data));
       return true;
     } catch (error) {
       console.error("Could not update the local profile cache:", error);
@@ -205,7 +218,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function loadSettings() {
     try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+      const saved = JSON.parse(EquiWorkAuth.getRoleData("EMPLOYER", STORAGE_KEY) || "{}");
       return { ...DEFAULT_SETTINGS, ...saved };
     } catch {
       return { ...DEFAULT_SETTINGS };
@@ -519,7 +532,7 @@ document.addEventListener("DOMContentLoaded", () => {
       "Reset all preferences?",
       "This will restore every setting back to its default value.",
       () => {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_SETTINGS));
+        EquiWorkAuth.setRoleData("EMPLOYER", STORAGE_KEY, JSON.stringify(DEFAULT_SETTINGS));
         settingsData = { ...DEFAULT_SETTINGS };
         populateForm(DEFAULT_SETTINGS);
         showToast("Settings restored to defaults.");
@@ -532,8 +545,10 @@ document.addEventListener("DOMContentLoaded", () => {
       "Delete account?",
       "This will clear your saved local profile and return you to the sign-in page.",
       () => {
-        localStorage.removeItem(STORAGE_KEY);
-        window.location.href = "signIn.html";
+        EquiWorkAuth.removeRoleData("EMPLOYER", STORAGE_KEY);
+        EquiWorkAuth.removeRoleData("EMPLOYER", "profile_extra");
+        EquiWorkAuth.clearSession("EMPLOYER");
+        window.location.href = "../signIn.html";
       },
     );
   });

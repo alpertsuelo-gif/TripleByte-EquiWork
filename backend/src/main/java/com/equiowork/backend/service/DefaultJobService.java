@@ -133,7 +133,7 @@ public class DefaultJobService implements JobService {
                 List<JobApplication> queue = applicationRepository.findByJob_IdOrderByAppliedAtAscIdAsc(jobId);
                 int position = 0;
                 for (JobApplication queued : queue) {
-                    if (queued.getStatus() != JobApplication.Status.CANCELLED) {
+                    if (!isCancelled(queued)) {
                         position++;
                         queuePositions.put(queued.getId(), position);
                     }
@@ -161,7 +161,7 @@ public class DefaultJobService implements JobService {
         application.setCoverNote(request.getCoverNote() == null ? null : request.getCoverNote().trim());
         JobApplication saved = applicationRepository.save(application);
         List<JobApplication> queue = applicationRepository.findByJob_IdOrderByAppliedAtAscIdAsc(jobId).stream()
-            .filter(item -> item.getStatus() != JobApplication.Status.CANCELLED)
+            .filter(item -> !isCancelled(item))
             .toList();
         int queuePosition = queue.indexOf(saved) + 1;
         return new JobApplicationResponse(saved, queuePosition);
@@ -213,5 +213,10 @@ public class DefaultJobService implements JobService {
 
     private boolean isBlank(String value) {
         return value == null || value.isBlank();
+    }
+
+    private boolean isCancelled(JobApplication application) {
+        return application.getStatus() == JobApplication.Status.CANCELLED
+            || application.getStatus() == JobApplication.Status.CANCELLED_AFTER_ARRIVAL;
     }
 }

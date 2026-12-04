@@ -500,6 +500,60 @@ textarea:focus-visible {
   color: var(--muted);
 }
 
+.review-summary-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 18px;
+}
+
+.review-list {
+  display: grid;
+  gap: 12px;
+}
+
+.review-entry {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.review-entry__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.review-entry__name {
+  color: var(--heading);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.review-entry__stars {
+  color: #b77900;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.review-entry__meta,
+.review-entry__comment,
+.review-empty {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.review-entry__meta {
+  margin-top: 3px;
+}
+
+.review-entry__comment {
+  margin-top: 9px;
+  color: var(--ink-soft);
+  white-space: pre-wrap;
+}
+
 /* COMPLETION */
 .completion-pct {
   font-size: 14px;

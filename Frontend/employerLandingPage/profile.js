@@ -1,7 +1,7 @@
 document.addEventListener("DOMContentLoaded", () => {
   const API_BASE_URL = window.EQUIWORK_API_BASE_URL || "http://localhost:8080";
-  const SETTINGS_KEY = "equiwork_settings";
-  const PROFILE_EXTRA_KEY = "equiwork_profile_extra";
+  const SETTINGS_KEY = "settings";
+  const PROFILE_EXTRA_KEY = "profile_extra";
   const DEFAULT_SETTINGS = {
     displayName: "",
     firstName: "",
@@ -30,17 +30,14 @@ document.addEventListener("DOMContentLoaded", () => {
   const toastEl = document.getElementById("toast");
   const editModal = document.getElementById("editModal");
   const editProfileForm = document.getElementById("editProfileForm");
-  const localUser = readSavedUser();
-  const token = localStorage.getItem("equiwork_jwt");
-  if (!token || typeof localUser?.email !== "string" || !localUser.email.trim()
-    || String(localUser.role || "").toUpperCase() !== "EMPLOYER") {
-    localStorage.removeItem("equiwork_jwt");
-    localStorage.removeItem("equiwork_user");
+  const localUser = EquiWorkAuth.getUser("EMPLOYER");
+  const token = EquiWorkAuth.getToken("EMPLOYER");
+  if (!token || !token.trim()) {
     window.location.replace("../signIn.html?reason=session");
     return;
   }
 
-  let user = localUser;
+  let user = localUser || {};
   let settingsData = { ...DEFAULT_SETTINGS, ...loadJSON(SETTINGS_KEY, {}) };
   let extraData = { ...DEFAULT_EXTRA, ...loadJSON(PROFILE_EXTRA_KEY, {}) };
   let toastTimer = 0;
@@ -69,20 +66,19 @@ document.addEventListener("DOMContentLoaded", () => {
     activePostingsCount: document.getElementById("activePostingsCount"),
     applicantsCount: document.getElementById("applicantsCount"),
     responseRateCount: document.getElementById("responseRateCount"),
+    profileAverageRating: document.getElementById("profileAverageRating"),
+    profileAverageStars: document.getElementById("profileAverageStars"),
+    profileReviewCount: document.getElementById("profileReviewCount"),
+    profileReviewsList: document.getElementById("profileReviewsList"),
   };
 
   function readSavedUser() {
-    try {
-      const saved = JSON.parse(localStorage.getItem("equiwork_user") || "null");
-      return saved && typeof saved === "object" && !Array.isArray(saved) ? saved : null;
-    } catch {
-      return null;
-    }
+    return EquiWorkAuth.getUser("EMPLOYER");
   }
 
   function loadJSON(key, fallback) {
     try {
-      const parsed = JSON.parse(localStorage.getItem(key) || "{}");
+      const parsed = JSON.parse(EquiWorkAuth.getRoleData("EMPLOYER", key) || "{}");
       return parsed && typeof parsed === "object" && !Array.isArray(parsed)
         ? { ...fallback, ...parsed }
         : { ...fallback };
@@ -117,12 +113,20 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   async function apiRequest(path, options = {}) {
+    const requestToken = EquiWorkAuth.getToken("EMPLOYER");
+    if (!requestToken) {
+      const error = new Error("Please sign in as an employer to continue.");
+      error.status = 401;
+      error.authRole = "EMPLOYER";
+      error.authToken = null;
+      throw error;
+    }
     let response;
     try {
       response = await fetch(`${API_BASE_URL}${path}`, {
         ...options,
         headers: {
-          Authorization: `Bearer ${localStorage.getItem("equiwork_jwt") || ""}`,
+          Authorization: `Bearer ${requestToken}`,
           Accept: "application/json",
           ...(options.body === undefined ? {} : { "Content-Type": "application/json" }),
           ...options.headers,
@@ -153,16 +157,30 @@ document.addEventListener("DOMContentLoaded", () => {
         : payload?.message || payload?.detail || details || "The request could not be completed.";
       const error = new Error(`${message} (HTTP ${response.status})`);
       error.status = response.status;
+      error.authRole = "EMPLOYER";
+      error.authToken = requestToken;
       throw error;
+    }
+    if (payload?.token && EquiWorkAuth.getToken("EMPLOYER") === requestToken) {
+      EquiWorkAuth.writeSession("EMPLOYER", payload.token, EquiWorkAuth.getUser("EMPLOYER"));
     }
     return payload;
   }
 
   function reportProfileError(error) {
     if (error?.status === 401) {
-      localStorage.removeItem("equiwork_jwt");
-      localStorage.removeItem("equiwork_user");
-      window.location.replace("../signIn.html?reason=expired");
+      const currentToken = EquiWorkAuth.getToken("EMPLOYER");
+      if (error.authToken && currentToken === error.authToken
+        && EquiWorkAuth.clearSession("EMPLOYER", error.authToken)) {
+        window.location.replace("../signIn.html?reason=expired");
+        return;
+      }
+      if (!error.authToken && !currentToken
+        && EquiWorkAuth.clearSession("EMPLOYER", null)) {
+        window.location.replace("../signIn.html?reason=session");
+        return;
+      }
+      showProfileMessage("An earlier employer request was unauthorized, but the current session has changed. Please retry.");
       return;
     }
     showProfileMessage(error instanceof Error ? error.message : "The profile request could not be completed.");
@@ -281,8 +299,77 @@ document.addEventListener("DOMContentLoaded", () => {
       companyId: profile.companyId ?? user.companyId ?? null,
       companyName: profile.companyName || "",
     };
-    if (profile.token) localStorage.setItem("equiwork_jwt", profile.token);
+    EquiWorkAuth.writeUser("EMPLOYER", user);
     renderProfile();
+    renderReviewSummary(profile.reviewSummary);
+  }
+
+  function renderReviewSummary(summary) {
+    const reviews = Array.isArray(summary?.reviews) ? summary.reviews : [];
+    const parsedCount = Number(summary?.reviewCount);
+    const reviewCount = Number.isSafeInteger(parsedCount) && parsedCount >= 0 ? parsedCount : reviews.length;
+    const parsedAverage = Number(summary?.averageRating);
+    const reviewRatings = reviews
+      .map(review => Number(review.rating))
+      .filter(rating => Number.isFinite(rating) && rating >= 1 && rating <= 5);
+    const averageRating = Number.isFinite(parsedAverage) && parsedAverage >= 0 && parsedAverage <= 5
+      ? parsedAverage
+      : reviewRatings.length
+        ? reviewRatings.reduce((sum, rating) => sum + rating, 0) / reviewRatings.length
+        : 0;
+    if (profileElements.profileAverageRating) {
+      profileElements.profileAverageRating.textContent = `${averageRating.toFixed(2)}★`;
+    }
+    if (profileElements.profileAverageStars) {
+      const fullStars = Math.min(5, Math.max(0, Math.floor(averageRating)));
+      profileElements.profileAverageStars.textContent = `${"★".repeat(fullStars)}${"☆".repeat(5 - fullStars)}`;
+    }
+    if (profileElements.profileReviewCount) {
+      profileElements.profileReviewCount.textContent = String(reviewCount);
+    }
+
+    const list = profileElements.profileReviewsList;
+    if (!list) return;
+    list.replaceChildren();
+    if (reviews.length === 0) {
+      const emptyState = document.createElement("p");
+      emptyState.className = "review-empty";
+      emptyState.textContent = reviewCount === 0
+        ? "No employee reviews yet."
+        : "Review details are not available.";
+      list.appendChild(emptyState);
+      return;
+    }
+
+    reviews.forEach(review => {
+      const rawRating = Number(review.rating);
+      const rating = Number.isFinite(rawRating)
+        ? Math.min(5, Math.max(0, Math.floor(rawRating)))
+        : 0;
+      const entry = document.createElement("article");
+      entry.className = "review-entry";
+      const heading = document.createElement("div");
+      heading.className = "review-entry__head";
+
+      const name = document.createElement("span");
+      name.className = "review-entry__name";
+      name.textContent = review.reviewerName || "Employee";
+      const stars = document.createElement("span");
+      stars.className = "review-entry__stars";
+      stars.textContent = `${"★".repeat(rating)}${"☆".repeat(5 - rating)} (${rating}/5)`;
+      heading.append(name, stars);
+
+      const meta = document.createElement("p");
+      meta.className = "review-entry__meta";
+      const reviewedAt = review.reviewedAt ? new Date(review.reviewedAt).toLocaleDateString() : "";
+      meta.textContent = [review.jobTitle || "Job", reviewedAt].filter(Boolean).join(" · ");
+
+      const comment = document.createElement("p");
+      comment.className = "review-entry__comment";
+      comment.textContent = review.comment || "No written comment provided.";
+      entry.append(heading, meta, comment);
+      list.appendChild(entry);
+    });
   }
 
   function updateActivityStats(jobsPage, applicantGroups) {
@@ -314,9 +401,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function persistLocalProfile() {
     try {
-      localStorage.setItem("equiwork_settings", JSON.stringify(settingsData));
-      localStorage.setItem("equiwork_profile_extra", JSON.stringify(extraData));
-      localStorage.setItem("equiwork_user", JSON.stringify(user));
+      EquiWorkAuth.setRoleData("EMPLOYER", SETTINGS_KEY, JSON.stringify(settingsData));
+      EquiWorkAuth.setRoleData("EMPLOYER", PROFILE_EXTRA_KEY, JSON.stringify(extraData));
+      EquiWorkAuth.writeUser("EMPLOYER", user);
       return true;
     } catch (error) {
       console.error("Could not update the local profile cache:", error);

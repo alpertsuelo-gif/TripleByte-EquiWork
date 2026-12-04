@@ -20,6 +20,10 @@ public record JobResponse(
     Instant postedAt,
     Instant archivedAt,
     long applicantsCount,
-    int wageGuidelineVersion
+    int wageGuidelineVersion,
+    BigDecimal guidelineMinimum,
+    String sourceLabel,
+    String validationStatus,
+    String guidelineDisclaimer
 ) {
 }

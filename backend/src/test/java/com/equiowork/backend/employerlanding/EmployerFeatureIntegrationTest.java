@@ -122,15 +122,28 @@ class EmployerFeatureIntegrationTest {
         cancelledApplication.setStatus(JobApplication.Status.CANCELLED);
         applicationRepository.save(cancelledApplication);
 
+        Employee arrivedCancelledEmployee = employee("fcfs-order-arrived-cancelled@example.test");
+        JobApplication arrivedCancelledApplication = application(
+            fixture.job(), arrivedCancelledEmployee, Instant.now().minusSeconds(400)
+        );
+        arrivedCancelledApplication.setStatus(JobApplication.Status.CANCELLED_AFTER_ARRIVAL);
+        arrivedCancelledApplication.setArrivedAt(Instant.now().minusSeconds(200));
+        arrivedCancelledApplication.setCancelledAfterArrivalAt(Instant.now().minusSeconds(100));
+        arrivedCancelledApplication.setCancellationCompensationAmount(new BigDecimal("168.00"));
+        applicationRepository.save(arrivedCancelledApplication);
+
         var applicants = employerJobService.listApplicants(
             fixture.employer().getId(), fixture.job().getId()
         ).applicants();
 
-        assertEquals(2, applicants.size());
-        assertEquals(fixture.firstApplication().getId(), applicants.get(0).id());
-        assertEquals(1, applicants.get(0).queuePosition());
-        assertEquals(fixture.secondApplication().getId(), applicants.get(1).id());
-        assertEquals(2, applicants.get(1).queuePosition());
+        assertEquals(3, applicants.size());
+        assertEquals(arrivedCancelledApplication.getId(), applicants.get(0).id());
+        assertEquals(ApplicationStatus.CANCELLED_AFTER_ARRIVAL, applicants.get(0).status());
+        assertEquals(0, applicants.get(0).queuePosition());
+        assertEquals(fixture.firstApplication().getId(), applicants.get(1).id());
+        assertEquals(1, applicants.get(1).queuePosition());
+        assertEquals(fixture.secondApplication().getId(), applicants.get(2).id());
+        assertEquals(2, applicants.get(2).queuePosition());
     }
 
     @Test

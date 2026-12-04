@@ -542,6 +542,7 @@ body {
 
 </div>
 
+<script src="auth.js?v=role-scoped-auth-data"></script>
 <script>
 const API_CONFIG = {
     BASE_URL: window.EQUIWORK_API_BASE || "http://localhost:8080/api/auth",
@@ -670,7 +671,11 @@ form.addEventListener("submit", async function(e) {
         }
 
         if (data.token) {
-            localStorage.setItem("equiwork_jwt", data.token);
+            EquiWorkAuth.writeSession("EMPLOYER", data.token, {
+                userId: data.userId ?? null,
+                email: data.email || email,
+                role: data.role || "EMPLOYER"
+            });
         }
 
         sessionStorage.setItem(ONBOARDING_STORAGE_KEY, JSON.stringify({

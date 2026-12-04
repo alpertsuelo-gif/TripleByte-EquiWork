@@ -1,5 +1,7 @@
 package com.equiowork.backend.employerlanding.dto;
 
+import com.equiowork.backend.dto.ProfileReviewSummary;
+
 public record EmployerProfileResponse(
     Long userId,
     Long companyId,
@@ -21,6 +23,7 @@ public record EmployerProfileResponse(
     String bio,
     String timezone,
     boolean publicVisibility,
+    ProfileReviewSummary reviewSummary,
     String token
 ) {
 }

@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -18,6 +19,10 @@ import com.equiowork.backend.dto.ApplyForJobRequest;
 import com.equiowork.backend.dto.JobApplicationResponse;
 import com.equiowork.backend.dto.JobPostingRequest;
 import com.equiowork.backend.dto.JobResponse;
+import com.equiowork.backend.employerlanding.dto.ApplicantResponse;
+import com.equiowork.backend.employerlanding.dto.ReviewRequest;
+import com.equiowork.backend.employerlanding.service.JobApplicationService;
+import com.equiowork.backend.security.AuthenticatedAccount;
 import com.equiowork.backend.service.JobService;
 
 import jakarta.validation.Valid;
@@ -27,9 +32,11 @@ import jakarta.validation.Valid;
 public class JobController {
 
     private final JobService jobService;
+    private final JobApplicationService jobApplicationService;
 
-    public JobController(JobService jobService) {
+    public JobController(JobService jobService, JobApplicationService jobApplicationService) {
         this.jobService = jobService;
+        this.jobApplicationService = jobApplicationService;
     }
 
     @GetMapping("/jobs")
@@ -88,5 +95,14 @@ public class JobController {
     public ResponseEntity<Void> cancelApplication(Authentication authentication, @PathVariable Long jobId) {
         jobService.cancelApplication(authentication.getName(), jobId);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/employee/applications/{applicationId}/review")
+    public ApplicantResponse reviewEmployer(
+        @AuthenticationPrincipal AuthenticatedAccount employee,
+        @PathVariable Long applicationId,
+        @Valid @RequestBody ReviewRequest request
+    ) {
+        return jobApplicationService.reviewEmployer(employee.accountId(), applicationId, request);
     }
 }

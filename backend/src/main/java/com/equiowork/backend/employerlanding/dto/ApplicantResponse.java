@@ -17,6 +17,21 @@ public record ApplicantResponse(
     Instant appliedAt,
     Instant acceptedAt,
     int queuePosition,
-    BigDecimal agreedPayAmount
+    BigDecimal agreedPayAmount,
+    BigDecimal guidelineMinimum,
+    int wageGuidelineVersion,
+    String sourceLabel,
+    String validationStatus,
+    String guidelineDisclaimer,
+    Instant arrivedAt,
+    Instant noShowAt,
+    Instant cancelledAfterArrivalAt,
+    BigDecimal cancellationCompensationAmount,
+    Integer employeeReviewRating,
+    String employeeReviewComment,
+    Instant employeeReviewedAt,
+    Integer employerReviewRating,
+    String employerReviewComment,
+    Instant employerReviewedAt
 ) {
 }

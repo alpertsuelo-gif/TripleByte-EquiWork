@@ -1,6 +1,6 @@
 document.addEventListener("DOMContentLoaded", () => {
-  const SETTINGS_KEY = "equiwork_settings";
-  const PROFILE_EXTRA_KEY = "equiwork_profile_extra";
+  const SETTINGS_KEY = "settings";
+  const PROFILE_EXTRA_KEY = "profile_extra";
 
   const DEFAULT_SETTINGS = {
     displayName: "EquiWork HR",
@@ -71,7 +71,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function loadJSON(key, fallback) {
     try {
-      const parsed = JSON.parse(localStorage.getItem(key) || "{}");
+      const parsed = JSON.parse(EquiWorkAuth.getRoleData("EMPLOYEE", key) || "{}");
       return { ...fallback, ...parsed };
     } catch {
       return { ...fallback };
@@ -167,7 +167,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
     extraData.specialties.push(val);
-    localStorage.setItem(PROFILE_EXTRA_KEY, JSON.stringify(extraData));
+    EquiWorkAuth.setRoleData("EMPLOYEE", PROFILE_EXTRA_KEY, JSON.stringify(extraData));
     specialtyInput.value = "";
     renderSpecialties();
     updateCompletion();
@@ -186,7 +186,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const btn = e.target.closest("button[data-index]");
     if (!btn) return;
     extraData.specialties.splice(Number(btn.dataset.index), 1);
-    localStorage.setItem(PROFILE_EXTRA_KEY, JSON.stringify(extraData));
+    EquiWorkAuth.setRoleData("EMPLOYEE", PROFILE_EXTRA_KEY, JSON.stringify(extraData));
     renderSpecialties();
     updateCompletion();
   });
@@ -203,7 +203,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const reader = new FileReader();
     reader.onload = () => {
       extraData.avatarDataUrl = String(reader.result || "");
-      localStorage.setItem(PROFILE_EXTRA_KEY, JSON.stringify(extraData));
+      EquiWorkAuth.setRoleData("EMPLOYEE", PROFILE_EXTRA_KEY, JSON.stringify(extraData));
       renderProfile();
       showToast("Profile photo updated.");
     };
@@ -270,8 +270,8 @@ document.addEventListener("DOMContentLoaded", () => {
     extraData.teamSize = document.getElementById("editTeamSize").value;
     extraData.website = document.getElementById("editWebsite").value.trim();
 
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settingsData));
-    localStorage.setItem(PROFILE_EXTRA_KEY, JSON.stringify(extraData));
+    EquiWorkAuth.setRoleData("EMPLOYEE", SETTINGS_KEY, JSON.stringify(settingsData));
+    EquiWorkAuth.setRoleData("EMPLOYEE", PROFILE_EXTRA_KEY, JSON.stringify(extraData));
 
     renderProfile();
     closeEditModal();

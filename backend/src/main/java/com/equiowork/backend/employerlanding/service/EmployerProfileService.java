@@ -10,11 +10,14 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.equiowork.backend.employerlanding.dto.EmployerProfileRequest;
 import com.equiowork.backend.employerlanding.dto.EmployerProfileResponse;
+import com.equiowork.backend.dto.ProfileReview;
+import com.equiowork.backend.dto.ProfileReviewSummary;
 import com.equiowork.backend.model.Account;
 import com.equiowork.backend.model.Company;
 import com.equiowork.backend.model.Employer;
 import com.equiowork.backend.repository.AccountRepository;
 import com.equiowork.backend.repository.CompanyRepository;
+import com.equiowork.backend.repository.JobApplicationRepository;
 import com.equiowork.backend.security.JwtUtil;
 
 @Service
@@ -22,10 +25,16 @@ public class EmployerProfileService {
 
     private final AccountRepository accountRepository;
     private final CompanyRepository companyRepository;
+    private final JobApplicationRepository applicationRepository;
 
-    public EmployerProfileService(AccountRepository accountRepository, CompanyRepository companyRepository) {
+    public EmployerProfileService(
+        AccountRepository accountRepository,
+        CompanyRepository companyRepository,
+        JobApplicationRepository applicationRepository
+    ) {
         this.accountRepository = accountRepository;
         this.companyRepository = companyRepository;
+        this.applicationRepository = applicationRepository;
     }
 
     @Transactional(readOnly = true)
@@ -113,8 +122,36 @@ public class EmployerProfileService {
             company.getBio(),
             company.getTimezone(),
             company.isPublicVisibility(),
+            reviewSummary(employer),
             token
         );
+    }
+
+    private ProfileReviewSummary reviewSummary(Employer employer) {
+        java.util.List<ProfileReview> reviews = applicationRepository
+            .findByJob_Employer_IdAndEmployeeReviewRatingIsNotNullOrderByEmployeeReviewedAtDescIdDesc(employer.getId())
+            .stream()
+            .map(application -> new ProfileReview(
+                application.getId(),
+                application.getJob().getTitle(),
+                reviewerName(
+                    application.getEmployee().getFirstName(),
+                    application.getEmployee().getLastName(),
+                    "Employee"
+                ),
+                application.getEmployeeReviewRating(),
+                application.getEmployeeReviewComment(),
+                application.getEmployeeReviewedAt()
+            ))
+            .toList();
+        return ProfileReviewSummary.from(reviews);
+    }
+
+    private String reviewerName(String firstName, String lastName, String fallback) {
+        String name = Stream.of(firstName, lastName)
+            .filter(part -> part != null && !part.isBlank())
+            .collect(Collectors.joining(" "));
+        return name.isBlank() ? fallback : name;
     }
 
     private String trimToNull(String value) {

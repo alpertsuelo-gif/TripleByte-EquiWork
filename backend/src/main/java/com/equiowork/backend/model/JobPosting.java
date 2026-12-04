@@ -70,6 +70,12 @@ public class JobPosting {
     private Instant postedAt;
     private Instant archivedAt;
     private int wageGuidelineVersion;
+    @Column(precision = 12, scale = 2)
+    private BigDecimal guidelineMinimum;
+    @Column(length = 80)
+    private String sourceLabel;
+    @Column(length = 32)
+    private String validationStatus = "NOT_CHECKED";
 
     public Long getId() { return id; }
     public String getTitle() { return title; }
@@ -120,4 +126,10 @@ public class JobPosting {
     public void setArchivedAt(Instant archivedAt) { this.archivedAt = archivedAt; }
     public int getWageGuidelineVersion() { return wageGuidelineVersion; }
     public void setWageGuidelineVersion(int wageGuidelineVersion) { this.wageGuidelineVersion = wageGuidelineVersion; }
+    public BigDecimal getGuidelineMinimum() { return guidelineMinimum; }
+    public void setGuidelineMinimum(BigDecimal guidelineMinimum) { this.guidelineMinimum = guidelineMinimum; }
+    public String getSourceLabel() { return sourceLabel; }
+    public void setSourceLabel(String sourceLabel) { this.sourceLabel = sourceLabel; }
+    public String getValidationStatus() { return validationStatus; }
+    public void setValidationStatus(String validationStatus) { this.validationStatus = validationStatus; }
 }

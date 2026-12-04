@@ -77,7 +77,9 @@ Matches or recommends available opportunities based on registered worker skills 
 
 ### 4.5 Compensation Validation System
 
-Checks proposed job compensation against predefined system guidelines before a job posting is published. These guidelines serve as system references and are not official wage determinations.
+The employer dashboard checks proposed pay before publication. Pay below a configured minimum, or a request with no matching guideline, is rejected with HTTP 422. Successful checks and job/application responses expose the matched minimum, guideline version, and source label; postings retain the reference that was used when they were published. The employer and worker views identify a posting as meeting a sample guideline only when that validation metadata is present.
+
+Guidelines are seeded EquiWork demonstration references, not official wage determinations. The current seed covers the listed classifications, hourly/daily/per-job periods, and PHP. Matching uses classification, pay period, and currency. The submitted location is retained for the job and shown as context, but does not currently select a location-specific guideline. Postings created through older/non-dashboard job creation flows, or saved before validation metadata was added, are marked as not checked rather than represented as validated.
 
 ### 4.6 First-Come, First-Served (FCFS) Application Allocation
 

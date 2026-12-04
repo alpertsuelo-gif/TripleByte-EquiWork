@@ -747,6 +747,7 @@
     </main>
   </div>
 
+  <script src="../auth.js?v=role-scoped-auth-data"></script>
   <script>
     const MAX_FILE_BYTES = 5 * 1024 * 1024;
     const ALLOWED_EXTENSIONS = [".pdf", ".doc", ".docx", ".txt"];
@@ -982,15 +983,14 @@
         if (response.ok) {
           const data = await response.json();
           const name = [payload.firstName, payload.lastName].filter(Boolean).join(" ");
-          localStorage.setItem("equiwork_jwt", data.token);
-          localStorage.setItem("equiwork_user", JSON.stringify({
+          EquiWorkAuth.writeSession("EMPLOYEE", data.token, {
             userId: data.userId,
             email: data.email,
-            role: data.role,
+            role: "EMPLOYEE",
             firstName: payload.firstName,
             lastName: payload.lastName,
             name
-          }));
+          });
 
           // Clean up all temporary storage now that the account is created
           sessionStorage.removeItem("equiwork_employee_email");

@@ -390,7 +390,7 @@
           <header class="applicants-view__head">
             <div>
               <h2 id="applicantsHeading">Applicants</h2>
-              <p>Review applicants across all your job postings.</p>
+              <p>Review applicants, confirm arrivals, track attendance, and record reviews across all your job postings.</p>
             </div>
             <strong id="allApplicantTotal">0 applicants</strong>
           </header>
@@ -500,6 +500,9 @@
           <p class="wage-guideline-disclaimer">
             Pay is checked against sample EquiWork guidelines for demonstration
             only; these are not official wage determinations.
+            References are matched by classification, pay period, and currency.
+            Location is collected as context and does not currently select a
+            location-specific guideline.
           </p>
 
           <div class="modal-actions">
@@ -536,6 +539,7 @@
         </div>
 
         <p class="drawer-bio" id="dJobDesc">Job description goes here.</p>
+        <div id="dJobGuidelineReference" aria-label="Compensation guideline reference"></div>
 
         <div class="applicants-section-head">
           <h3>Applicants (<span id="dApplicantCount">0</span>)</h3>
@@ -547,6 +551,7 @@
       </div>
     </aside>
 
-    <script src="employer.js"></script>
+    <script src="../auth.js?v=role-scoped-auth-data"></script>
+    <script src="employer.js?v=20261204-role-auth"></script>
   </body>
 </html>

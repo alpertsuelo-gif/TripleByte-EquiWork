@@ -22,6 +22,7 @@ import com.equiowork.backend.employerlanding.dto.JobPageResponse;
 import com.equiowork.backend.employerlanding.dto.JobRequest;
 import com.equiowork.backend.employerlanding.dto.JobResponse;
 import com.equiowork.backend.employerlanding.dto.JobStatusUpdateRequest;
+import com.equiowork.backend.employerlanding.dto.ReviewRequest;
 import com.equiowork.backend.employerlanding.dto.WageCheckRequest;
 import com.equiowork.backend.employerlanding.dto.WageCheckResponse;
 import com.equiowork.backend.employerlanding.model.JobStatus;
@@ -119,5 +120,50 @@ public class EmployerJobController {
         return jobApplicationService.updateStatus(
             employer.accountId(), jobId, applicationId, request
         );
+    }
+
+    @PostMapping("/jobs/{jobId}/applicants/{applicationId}/arrival")
+    public ApplicantResponse confirmArrival(
+        @AuthenticationPrincipal AuthenticatedAccount employer,
+        @PathVariable Long jobId,
+        @PathVariable Long applicationId
+    ) {
+        return jobApplicationService.confirmArrival(employer.accountId(), jobId, applicationId);
+    }
+
+    @PostMapping("/jobs/{jobId}/applicants/{applicationId}/cancel-after-arrival")
+    public ApplicantResponse cancelAfterArrival(
+        @AuthenticationPrincipal AuthenticatedAccount employer,
+        @PathVariable Long jobId,
+        @PathVariable Long applicationId
+    ) {
+        return jobApplicationService.cancelAfterArrival(employer.accountId(), jobId, applicationId);
+    }
+
+    @PostMapping("/jobs/{jobId}/applicants/{applicationId}/no-show")
+    public ApplicantResponse markNoShow(
+        @AuthenticationPrincipal AuthenticatedAccount employer,
+        @PathVariable Long jobId,
+        @PathVariable Long applicationId
+    ) {
+        return jobApplicationService.markNoShow(employer.accountId(), jobId, applicationId);
+    }
+
+    @PostMapping("/jobs/{jobId}/applicants/{applicationId}/complete")
+    public ApplicantResponse markCompleted(
+        @AuthenticationPrincipal AuthenticatedAccount employer,
+        @PathVariable Long jobId,
+        @PathVariable Long applicationId
+    ) {
+        return jobApplicationService.markCompleted(employer.accountId(), jobId, applicationId);
+    }
+
+    @PostMapping("/applications/{applicationId}/review")
+    public ApplicantResponse reviewEmployee(
+        @AuthenticationPrincipal AuthenticatedAccount employer,
+        @PathVariable Long applicationId,
+        @Valid @RequestBody ReviewRequest request
+    ) {
+        return jobApplicationService.reviewEmployee(employer.accountId(), applicationId, request);
     }
 }

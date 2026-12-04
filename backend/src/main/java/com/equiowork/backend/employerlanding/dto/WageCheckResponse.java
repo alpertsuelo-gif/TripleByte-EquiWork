@@ -13,6 +13,7 @@ public record WageCheckResponse(
     String classification,
     Integer guidelineVersion,
     String message,
-    String disclaimer
+    String disclaimer,
+    String sourceLabel
 ) {
 }

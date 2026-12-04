@@ -17,8 +17,14 @@ public class EmployeeProfileResponse {
     private final String bio;
     private final List<String> skills;
     private final boolean available;
+    private final long completedJobsCount;
+    private final ProfileReviewSummary reviewSummary;
 
-    public EmployeeProfileResponse(Employee employee) {
+    public EmployeeProfileResponse(
+        Employee employee,
+        long completedJobsCount,
+        ProfileReviewSummary reviewSummary
+    ) {
         this.id = employee.getId();
         this.email = employee.getEmail();
         this.firstName = employee.getFirstName();
@@ -34,6 +40,8 @@ public class EmployeeProfileResponse {
         this.bio = employee.getBio();
         this.skills = employee.getSkills() == null ? List.of() : List.copyOf(employee.getSkills());
         this.available = employee.isAvailable();
+        this.completedJobsCount = completedJobsCount;
+        this.reviewSummary = reviewSummary;
     }
 
     public Long getId() { return id; }
@@ -47,4 +55,6 @@ public class EmployeeProfileResponse {
     public String getBio() { return bio; }
     public List<String> getSkills() { return skills; }
     public boolean isAvailable() { return available; }
+    public long getCompletedJobsCount() { return completedJobsCount; }
+    public ProfileReviewSummary getReviewSummary() { return reviewSummary; }
 }
